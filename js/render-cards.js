@@ -2,7 +2,10 @@
    portrait and landscape cards use a 750 x 1050 (300 dpi) grid, hero sheets 1800 x 1200. */
 (function () {
   const R = FG.R;
-  const GOUDY = '"Sorts Mill Goudy", "Goudy Old Style", Georgia, serif';
+  const GOUDY = '"FnG Serif", "Goudy Bookletter 1911", "Goudy Old Style", Georgia, serif';
+  const GITAL = '"FnG Serif", "Sorts Mill Goudy", "Goudy Old Style", Georgia, serif';
+  const SANS = '"Source Sans 3", "Myriad Pro", Arial, sans-serif';
+  let DISC_FONT = null;
   const BANG = 'Bangers, Impact, sans-serif';
   const OSW = 'Oswald, "Arial Narrow", sans-serif';
   const CIN = 'Cinzel, Georgia, serif';
@@ -17,11 +20,11 @@
   const A = R.asset = {};
   let assetsP = null;
   R.assetsReady = () => assetsP || (assetsP = Promise.all(NAMES.map(n => new Promise(res => {
-    const im = new Image(); im.onload = () => { A[n] = im; res(); }; im.onerror = () => res(); im.src = `assets/frames/${n}.webp`;
+    const im = new Image(); im.onload = () => { A[n] = im; res(); }; im.onerror = () => res(); im.src = (window.FG_ASSET_BASE || '') + `assets/frames/${n}.webp`;
   }))));
   const fontsReady0 = R.fontsReady;
   R.fontsReady = async () => {
-    await Promise.all([fontsReady0(), R.assetsReady(), document.fonts.load('400 10px "Sorts Mill Goudy"'), document.fonts.load('italic 400 10px "Sorts Mill Goudy"'), document.fonts.load('400 10px Bangers')].map(p => p.catch(() => {})));
+    await Promise.all([fontsReady0(), R.assetsReady(), document.fonts.load('400 10px "Sorts Mill Goudy"'), document.fonts.load('italic 400 10px "Sorts Mill Goudy"'), document.fonts.load('400 10px Bangers'), document.fonts.load('400 10px "FnG Serif"', 'Aa0123456789'), document.fonts.load('italic 400 10px "FnG Serif"', 'Aa0123456789'), document.fonts.load('italic 600 10px "Source Sans 3"'), document.fonts.load('700 10px "Source Sans 3"')].map(p => p.catch(() => {})));
   };
   const img = (ctx, n, x, y, w, h) => { const im = A[n]; if (im) ctx.drawImage(im, x, y, w == null ? im.naturalWidth : w, h == null ? im.naturalHeight : h); };
 
@@ -32,15 +35,22 @@
   const smallCaps = (ctx, text, cx, cy, maxW, size, o = {}) => {
     const words = String(text || '').split(/\s+/).filter(Boolean);
     let s = size;
-    const runs = () => { const out = []; words.forEach((w, i) => { if (i) out.push({ t: ' ', sz: s * 0.8 }); const first = w[0].toUpperCase(); out.push({ t: first, sz: s }); if (w.length > 1) out.push({ t: w.slice(1).toUpperCase(), sz: s * 0.78 }); }); return out; };
-    const measure = (rs) => rs.reduce((a, r) => { ctx.font = `${o.weight || 700} ${r.sz}px ${o.family || OSW}`; return a + ctx.measureText(r.t).width; }, 0);
+    const sm = o.small || 0.78, ls = o.letter || 0;
+    const runs = () => { const out = []; words.forEach((w, i) => { if (i) out.push({ t: ' ', sz: s * 0.8 }); const lower = o.keepLower && /^[a-z]/.test(w); if (lower) { out.push({ t: w.toUpperCase(), sz: s * sm }); return; } out.push({ t: w[0].toUpperCase(), sz: s }); if (w.length > 1) out.push({ t: w.slice(1).toUpperCase(), sz: s * sm }); }); return out; };
+    const hs = o.hscale || 1;
+    const wOf = (r) => { ctx.font = `${o.weight || 700} ${r.sz}px ${o.family || OSW}`; return ctx.measureText(r.t).width * hs + ls * r.t.length; };
+    const measure = (rs) => rs.reduce((a, r) => a + wOf(r), 0);
     let rs = runs(), w = measure(rs);
     while (w > maxW && s > size * 0.45) { s -= 1; rs = runs(); w = measure(rs); }
-    let x = cx - w / 2; ctx.textBaseline = 'alphabetic'; const base = cy + s * 0.36;
+    let x = o.align === 'left' ? cx : o.align === 'right' ? cx - w : cx - w / 2; ctx.textBaseline = 'alphabetic'; const base = cy + s * 0.36;
     rs.forEach(r => {
       ctx.font = `${o.weight || 700} ${r.sz}px ${o.family || OSW}`;
-      if (o.stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = o.stroke; ctx.lineWidth = o.strokeW || s * 0.16; ctx.strokeText(r.t, x, base); }
-      ctx.fillStyle = o.color || '#fff'; ctx.fillText(r.t, x, base); x += ctx.measureText(r.t).width;
+      for (const ch of (ls || hs !== 1 ? [...r.t] : [r.t])) {
+        ctx.save(); ctx.translate(x, base); ctx.scale(hs, 1);
+        if (o.shadow) { ctx.fillStyle = o.shadow; ctx.fillText(ch, 4, 5); }
+        if (o.stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = o.stroke; ctx.lineWidth = o.strokeW || s * 0.16; ctx.strokeText(ch, 0, 0); }
+        ctx.fillStyle = o.color || '#fff'; ctx.fillText(ch, 0, 0); ctx.restore(); x += ctx.measureText(ch).width * hs + ls;
+      }
     });
   };
   const line = (ctx, text, x, y, maxW, o) => R.line(ctx, text, x, y, maxW, o);
@@ -49,19 +59,23 @@
   const keywords = (ctx, kw, cx, cy, maxW, size, color = '#16120c', o = {}) => {
     const parts = (Array.isArray(kw) ? kw : String(kw || '').split(',')).map(s => s.trim().toUpperCase()).filter(Boolean);
     if (!parts.length) return;
-    let s = size; const sepW = () => s * 0.75;
+    let s = size; const sepW = () => s * 0.95;
     const width = () => { ctx.font = `700 ${s}px ${OSW}`; return parts.reduce((a, p) => a + ctx.measureText(p).width, 0) + sepW() * (parts.length - 1); };
     while (width() > maxW && s > size * 0.5) s -= 0.5;
     let x = cx - width() / 2; ctx.font = `700 ${s}px ${OSW}`; ctx.textBaseline = 'middle';
     parts.forEach((p, i) => {
-      if (i) { star(ctx, x + sepW() / 2, cy, s * 0.24, color); x += sepW(); }
+      if (i) { star(ctx, x + sepW() / 2, cy, s * 0.42, color); x += sepW(); }
       if (o.stroke) { ctx.lineJoin = 'round'; ctx.strokeStyle = o.stroke; ctx.lineWidth = s * 0.14; ctx.strokeText(p, x, cy + s * 0.04); }
       ctx.fillStyle = color; ctx.fillText(p, x, cy + s * 0.04); x += ctx.measureText(p).width;
     });
     ctx.textBaseline = 'alphabetic';
   };
+  /* the printed separator: a slim cross with pointed arms */
   const star = (ctx, x, y, r, color) => {
-    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
+    const v = r, hz = r * 0.72, w = r * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(x, y - v); ctx.lineTo(x + w, y - w); ctx.lineTo(x + hz, y); ctx.lineTo(x + w, y + w);
+    ctx.lineTo(x, y + v); ctx.lineTo(x - w, y + w); ctx.lineTo(x - hz, y); ctx.lineTo(x - w, y - w); ctx.closePath();
     ctx.fillStyle = color; ctx.fill();
   };
 
@@ -92,7 +106,7 @@
   const targetDisc = (ctx, cx, cy, r, text) => {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r);
     g.addColorStop(0, '#fffdf2'); g.addColorStop(1, '#dccfae'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = r * 0.12; ctx.strokeStyle = '#2a1a08'; ctx.stroke();
-    line(ctx, text, cx, cy + r * 0.06, r * 1.7, { size: r * 0.95, family: GOUDY, color: INK, weight: 400 });
+    line(ctx, text, cx, cy + r * 0.06, r * 1.7, DISC_FONT ? { size: r * 0.92, family: SANS, color: INK, weight: 700 } : { size: r * 0.95, family: GOUDY, color: INK, weight: 400 });
   };
   /* full test: tag, target, success marks. Returns width. */
   const test = R.ftest = (ctx, t, x, cy, h, draw = true) => {
@@ -109,6 +123,7 @@
     return total;
   };
 
+  const fontFor = (size, it, sans) => sans ? `${it ? 'italic ' : ''}600 ${size}px ${SANS}` : it ? `italic 400 ${size}px ${GITAL}` : `400 ${size}px ${GOUDY}`;
   /* Rich text in Goudy: **bold** (stroked), *italic*, {combat} style inline tags, {x} success marks. */
   const layout = (ctx, text, maxW, size, o = {}) => {
     const toks = []; let b = false, it = !!o.italic, buf = ''; const s = String(text || '');
@@ -130,9 +145,9 @@
     const words = [];
     toks.forEach(tk => {
       if (tk.br) words.push({ br: true });
-      else if (tk.tag) words.push({ tag: tk.tag, label: tk.label, w: skillTag(ctx, tk.tag, tk.label, 0, 0, size * 0.92, false) });
+      else if (tk.tag) words.push({ tag: tk.tag, label: tk.label, w: skillTag(ctx, tk.tag, tk.label, 0, 0, size * 1.08, false) });
       else if (tk.x) words.push({ x: true, w: size * 0.85 });
-      else tk.t.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s+$/.test(p)) words.push({ sp: true }); else { ctx.font = `${tk.i ? 'italic ' : ''}400 ${size}px ${GOUDY}`; words.push({ t: p, b: tk.b, i: tk.i, w: ctx.measureText(p).width * (tk.b ? 1.03 : 1), font: ctx.font }); } });
+      else tk.t.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s+$/.test(p)) words.push({ sp: true }); else { ctx.font = fontFor(size, tk.i, o.sans); words.push({ t: p, b: tk.b, i: tk.i, w: ctx.measureText(p).width * (tk.b ? 1.02 : 1), font: ctx.font }); } });
     });
     ctx.font = `400 ${size}px ${GOUDY}`; const spW = ctx.measureText(' ').width;
     const lines = []; let cur = { ws: [], w: 0 }; let sp = false;
@@ -149,12 +164,13 @@
   };
   const drawText = (ctx, L, x, y, w, o = {}) => {
     L.lines.forEach((ln, i) => {
-      let cx = o.align === 'left' ? x : x + (w - ln.w) / 2; const by = y + i * L.lh + L.size * 0.82;
+      const al = o.align === 'auto' ? (L.lines.length > 1 ? 'left' : 'center') : o.align;
+      let cx = al === 'left' ? x : x + (w - ln.w) / 2; const by = y + i * L.lh + L.size * 0.82;
       ln.ws.forEach(wd => {
         cx += wd.lead || 0;
-        if (wd.tag) skillTag(ctx, wd.tag, wd.label, cx, by - L.size * 0.3, L.size * 0.92);
+        if (wd.tag) skillTag(ctx, wd.tag, wd.label, cx, by - L.size * 0.3, L.size * 1.08);
         else if (wd.x) xMark(ctx, cx + wd.w / 2, by - L.size * 0.3, L.size * 0.85);
-        else { ctx.font = wd.font; ctx.fillStyle = o.color || INK; ctx.fillText(wd.t, cx, by); if (wd.b) { ctx.lineWidth = L.size * 0.045; ctx.strokeStyle = o.color || INK; ctx.strokeText(wd.t, cx, by); } }
+        else { ctx.font = wd.font; ctx.fillStyle = o.color || INK; ctx.fillText(wd.t, cx, by); if (wd.b) { ctx.lineWidth = L.size * 0.032; ctx.strokeStyle = o.color || INK; ctx.strokeText(wd.t, cx, by); } }
         cx += wd.w;
       });
     });
@@ -166,40 +182,41 @@
       case 'glory': return 62 * k;
       case 'gloryE': return 50 * k;
       case 'head': return (b.h || 56) * k;
-      case 'text': b._L = layout(ctx, b.text, w, (b.size || 36) * k, { italic: b.italic, lh: b.lh }); return b._L.h + 6 * k;
+      case 'text': b._L = layout(ctx, b.text, w, (b.size || 34) * k, { italic: b.italic, lh: b.lh, sans: b.sans }); return b._L.h + 6 * k;
       case 'test': return 58 * k;
       case 'join': return 34 * k;
       case 'gap': return (b.h || 10) * k;
       case 'stats': return 42 * k * b.items.length;
-      case 'bonus': return 118 * k;
+      case 'bonus': return 178 * k;
       default: return 0;
     }
   };
   const drawB = (ctx, b, x, y, w, k, h) => {
     switch (b.kind) {
       case 'glory': {
-        const t = `GLORY: ${b.value}`; ctx.font = `900 ${50 * k}px ${CIN}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const g = ctx.createLinearGradient(0, y + 8 * k, 0, y + h - 8 * k); g.addColorStop(0, '#bfe0ff'); g.addColorStop(0.5, '#3f7fc4'); g.addColorStop(1, '#183f7a');
-        ctx.lineJoin = 'round'; ctx.strokeStyle = '#f7f0dc'; ctx.lineWidth = 8 * k; ctx.strokeText(t, x + w / 2, y + h / 2); ctx.strokeStyle = '#0d2244'; ctx.lineWidth = 2.5 * k; ctx.strokeText(t, x + w / 2, y + h / 2);
+        const t = `GLORY: ${b.value}`; ctx.font = `700 ${50 * k}px ${CIN}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const g = ctx.createLinearGradient(0, y + 10 * k, 0, y + h - 10 * k); g.addColorStop(0, '#d2e6f7'); g.addColorStop(0.45, '#7fa9d2'); g.addColorStop(1, '#2d5a8c');
+        ctx.save(); ctx.fillStyle = 'rgba(20,30,50,.35)'; ctx.fillText(t, x + w / 2 + 2 * k, y + h / 2 + 3 * k); ctx.restore();
+        ctx.lineJoin = 'round'; ctx.strokeStyle = '#13294a'; ctx.lineWidth = 3 * k; ctx.strokeText(t, x + w / 2, y + h / 2);
         ctx.fillStyle = g; ctx.fillText(t, x + w / 2, y + h / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; break;
       }
-      case 'gloryE': line(ctx, `GLORY: ${b.value}`, x + w / 2, y + h / 2, w, { size: 44 * k, family: GOUDY, color: '#4a4fb0' }); break;
+      case 'gloryE': line(ctx, `GLORY: ${b.value}`, x + w / 2, y + h / 2, w, { size: 46 * k, family: GOUDY, color: '#5458b8' }); break;
       case 'head': line(ctx, b.text, x + w / 2, y + h / 2, w, { size: (b.size || 50) * k, family: b.family || BANG, color: b.color || '#c0150c', stroke: b.stroke || '#fff6e0', strokeW: (b.sw || 7) * k, letter: 1 }); break;
-      case 'text': drawText(ctx, b._L, x, y + 3 * k, w, { align: b.align || 'center', color: b.color }); break;
-      case 'test': { const h0 = 44 * k; let tw = test(ctx, b.test, 0, 0, h0, false); const kk = tw > w ? w / tw : 1; tw *= kk; test(ctx, b.test, b.align === 'left' ? x : x + (w - tw) / 2, y + h / 2, h0 * kk); break; }
-      case 'join': line(ctx, b.word, x + w / 2, y + h / 2, w, { size: 30 * k, family: GOUDY, color: INK }); break;
+      case 'text': drawText(ctx, b._L, x, y + 3 * k, w, { align: b.align || 'auto', color: b.color }); break;
+      case 'test': { const h0 = (b.h0 || 44) * k; let tw = test(ctx, b.test, 0, 0, h0, false); const kk = tw > w ? w / tw : 1; tw *= kk; test(ctx, b.test, b.align === 'left' ? x : x + (w - tw) / 2, y + h / 2, h0 * kk); break; }
+      case 'join': line(ctx, b.word, b.align === 'left' ? x + 62 * k : x + w / 2, y + h / 2, w, { size: 30 * k, family: GOUDY, color: INK }); break;
       case 'stats': b.items.forEach(([l, v], i) => {
-        const cy = y + (i + 0.5) * 42 * k; ctx.textBaseline = 'middle'; ctx.font = `400 ${40 * k}px ${GOUDY}`; ctx.fillStyle = INK;
+        const cy = y + (i + 0.5) * 42 * k; ctx.textBaseline = 'middle'; ctx.font = `400 ${42 * k}px ${GOUDY}`; ctx.fillStyle = INK;
         ctx.textAlign = 'right'; ctx.fillText(l + ':', x + w * 0.62, cy); ctx.lineWidth = 1.6 * k; ctx.strokeStyle = INK; ctx.strokeText(l + ':', x + w * 0.62, cy);
         ctx.textAlign = 'left'; ctx.fillText(String(v), x + w * 0.68, cy + 4 * k); ctx.textBaseline = 'alphabetic';
       }); break;
       case 'bonus': {
-        const n = b.items.length, sp = Math.min(170 * k, w / Math.max(1, n)); let cx = x + w / 2 - sp * (n - 1) / 2;
-        b.items.forEach(it => { bonusSphere(ctx, cx, y + 70 * k, 38 * k, it.skill, it.value); cx += sp; }); break;
+        const n = b.items.length, sp = Math.min(185 * k, w / Math.max(1, n)); let cx = x + w / 2 - sp * (n - 1) / 2;
+        b.items.forEach(it => { bonusSphere(ctx, cx, y + 106 * k, 60 * k, it.skill, it.value); cx += sp; }); break;
       }
     }
   };
-  const blocks = (ctx, list, box, valign = 'middle', kMax = 1.15) => {
+  const blocks = (ctx, list, box, valign = 'middle', kMax = 1) => {
     list = list.filter(Boolean); let k, hs, tot;
     for (k = kMax; k >= 0.45; k -= 0.03) { hs = list.map(b => measure(ctx, b, box.w, k)); tot = hs.reduce((a, b) => a + b, 0); if (tot <= box.h) break; }
     let y = valign === 'top' ? box.y : box.y + (box.h - tot) / 2;
@@ -229,8 +246,11 @@
   const PARCH = { event: 'parch-tan', villainEvent: 'parch-white', city: 'parch-pale', enemy: 'parch-tan', gear: 'parch-white', ally: 'parch-white', common: 'parch-tan', mission: 'parch-tan', location: 'parch-pale' };
   const BACK = { event: 'back-event', villainEvent: 'back-villainEvent', city: 'back-city', enemy: 'back-enemy', gear: 'back-gear', ally: 'back-ally', common: 'back-common', mission: 'back-ally', location: 'back-event' };
   const TINT = { mission: '#4a2f6a', location: '#2a5f6a' };
+  const INSET = { villainEvent: 16, city: 14, enemy: 18, gear: 14, ally: 18, mission: 18 };
   const base = (ctx, deck) => {
-    img(ctx, BACK[deck] || 'back-event', 0, 0, 750, 1050);
+    const n = BACK[deck] || 'back-event', im = A[n], d = INSET[deck];
+    if (im && d) { ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, 750, 1050); const k = im.naturalWidth / 750; ctx.drawImage(im, d * k, d * k, im.naturalWidth - 2 * d * k, im.naturalHeight - 2 * d * k, 0, 0, 750, 1050); }
+    else img(ctx, n, 0, 0, 750, 1050);
     if (TINT[deck]) { ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = TINT[deck]; ctx.fillRect(0, 0, 750, 1050); ctx.restore(); }
   };
   const art = (ctx, a, x, y, w, h, icon, tint, seed) => {
@@ -242,11 +262,17 @@
     const sx = opt.sx || 662, sy = opt.sy || 960;
     if (opt.icon !== false) { ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e140a'; ctx.stroke(); R.icon(ctx, c.setIcon || 'compass', sx - 13, sy - 13, 26, '#1e140a'); }
   };
+  /* discard pile shuffled back: a single card, a fanned stack and a curved double arrow */
   const shuffleIcon = (ctx, x, y) => {
-    for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(x + i * 14, y + i * 4); ctx.rotate(-0.15 + i * 0.12); R.rr(ctx, -22, -30, 44, 60, 6); ctx.fillStyle = '#e8dcbc'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#3a2a14'; ctx.stroke(); ctx.restore(); }
-    ctx.beginPath(); ctx.arc(x + 14, y - 22, 40, Math.PI * 1.15, Math.PI * 1.85); ctx.lineWidth = 6; ctx.strokeStyle = '#2a1a0a'; ctx.stroke();
+    const card = (cx, cy, rot) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); R.rr(ctx, -27, -40, 54, 80, 8); const g = ctx.createLinearGradient(-27, -40, 27, 40); g.addColorStop(0, '#f1e7cb'); g.addColorStop(1, '#cbb98f'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#2a1d0c'; ctx.stroke(); ctx.restore(); };
+    card(x - 40, y + 8, -0.32);
+    for (let i = 3; i >= 0; i--) card(x + 30 + i * 6, y + 12 + i * 4, 0.18 + i * 0.05);
+    ctx.save(); ctx.lineWidth = 7; ctx.strokeStyle = '#1e140a'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x - 4, y + 10, 62, Math.PI * 1.22, Math.PI * 1.78); ctx.stroke();
+    const head = (a, dir) => { const px = x - 4 + Math.cos(a) * 62, py = y + 10 + Math.sin(a) * 62; ctx.save(); ctx.translate(px, py); ctx.rotate(a + Math.PI / 2 * dir); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -10); ctx.lineTo(-14, 10); ctx.closePath(); ctx.fillStyle = '#1e140a'; ctx.fill(); ctx.restore(); };
+    head(Math.PI * 1.22, -1); head(Math.PI * 1.78, 1); ctx.restore();
   };
-  const titleBrass = (ctx, title) => { img(ctx, 'title-brass', 33, 30, 698, 119); smallCaps(ctx, title, 382, 89, 470, 46, { color: '#fffdf2', stroke: '#140c04', strokeW: 7 }); };
+  const titleBrass = (ctx, title) => { img(ctx, 'title-brass', 33, 30, 698, 119); smallCaps(ctx, title, 382, 89, 470, 42, { color: '#fffdf2', stroke: '#140c04', strokeW: 6 }); };
   const bannerSteel = (ctx, kw, y = 567) => { img(ctx, 'banner-steel', 31, y, 684, 66); keywords(ctx, kw, 373, y + 33, 430, 31); };
   const standard = (ctx, c, deck, o = {}) => {
     const seed = R.hash(c.id);
@@ -255,7 +281,7 @@
     img(ctx, PARCH[deck] || 'parch-tan', 56, 608, 642, 394);
     img(ctx, 'corners', 0, 0, 750, 1050);
     bannerSteel(ctx, o.keywords != null ? o.keywords : c.keywords);
-    if (o.plank) { img(ctx, 'plank', 45, 46, 665, 74); smallCaps(ctx, c.name, 410, 84, 470, 46, { color: '#fffdf2', stroke: '#140c04', strokeW: 7 }); }
+    if (o.plank) { img(ctx, 'plank', 45, 46, 665, 74); smallCaps(ctx, c.name, 410, 84, 470, 42, { color: '#fffdf2', stroke: '#140c04', strokeW: 6 }); }
     else titleBrass(ctx, c.name);
     return { x: 92, y: 636, w: 566, h: 342 };
   };
@@ -263,20 +289,20 @@
   const T = R.tmpl = {};
   const flav = (t, size = 32) => t ? { kind: 'text', text: t, italic: true, size } : null;
   const body = (t, size = 36) => t ? { kind: 'text', text: t, size } : null;
-  const testsOf = (s) => {
+  const testsOf = (s, align) => {
     const out = []; const tests = (s.tests || []).filter(t => t && t.skill); const join = s.testJoin === 'and' ? 'and' : 'or';
-    tests.forEach((t, i) => { if (i) out.push({ kind: 'join', word: join }); out.push({ kind: 'test', test: t }); });
+    tests.forEach((t, i) => { if (i) out.push({ kind: 'join', word: join, align }); out.push({ kind: 'test', test: t, align, h0: align ? 54 : 44 }); });
     const f = s.fight || {};
     if (f.mode === 'draw' || f.mode === 'stats') {
       if (tests.length) out.push({ kind: 'join', word: join });
-      if (f.mode === 'draw') out.push({ kind: 'text', text: `**Fight** – Draw ${/^[aeiou]/i.test(f.deck || 'E') ? 'an' : 'a'} **${f.deck || 'Enemies'}** card.${f.extra ? ' ' + f.extra : ''}`, size: 34 });
+      if (f.mode === 'draw') out.push({ kind: 'text', text: `**Fight** – Draw ${/^[aeiou]/i.test(f.deck || 'E') ? 'an' : 'a'} **${f.deck || 'Enemies'}** card.${f.extra ? ' ' + f.extra : ''}`, size: 32, align });
       else {
-        out.push({ kind: 'text', text: `**Fight${f.name ? ': ' + f.name : ''}** – Fight Dice: ${f.dice || 3}, Wounds: ${f.wounds || 3}${f.defense ? ', Defense: ' + f.defense : ''}`, size: 33 });
+        out.push({ kind: 'text', text: `**Fight${f.name ? ': ' + f.name : ''}** – Fight Dice: ${f.dice || 3}, Wounds: ${f.wounds || 3}${f.defense ? ', Defense: ' + f.defense : ''}`, size: 31, align });
         if (f.escape && f.escape.skill) out.push({ kind: 'escape', test: f.escape });
         if (f.extra) out.push(body(f.extra, 32));
       }
     }
-    return out.map(b => b && b.kind === 'escape' ? { kind: 'test', test: b.test, esc: true } : b);
+    return out.map(b => b && b.kind === 'escape' ? { kind: 'test', test: b.test, esc: true, align } : b);
   };
 
   T.danger = (ctx, c, side) => {
@@ -286,23 +312,32 @@
     // re-lay the frame edge over the art border
     smallCaps(ctx, s.name, 377, 87, 330, 44, { color: '#fffdf2', stroke: '#140c04', strokeW: 7 });
     keywords(ctx, s.keywords || (back ? 'Cliffhanger' : 'Danger'), 375, 604, 470, 31, '#120c06');
-    blocks(ctx, [s.glory ? { kind: 'glory', value: s.glory } : null, flav(s.flavour, 33), { kind: 'gap', h: 8 }, ...testsOf(s), body(s.text, 32)], { x: 92, y: 660, w: 566, h: 322 });
+    DISC_FONT = 'sans';
+    blocks(ctx, [s.glory ? { kind: 'glory', value: s.glory } : { kind: 'gap', h: 62 }, s.flavour ? { kind: 'text', text: s.flavour, italic: true, sans: true, size: 27, align: 'left', lh: 1.12 } : null, { kind: 'gap', h: 26 }, ...testsOf(s, 'left'), s.text ? { kind: 'text', text: s.text, sans: true, size: 28, align: 'left' } : null], { x: 92, y: 662, w: 566, h: 318 }, 'top');
+    DISC_FONT = null;
     footer(ctx, c, { icon: false, y: 1007 });
   };
   const eventLike = (deck) => (ctx, c) => {
     const box = standard(ctx, c, deck, { keywords: c.keywords || FG.DECKS[deck].label, tint: deck === 'villainEvent' ? '#b0573f' : '#a9a28e' });
     let bottom = 0;
     if (c.remains) { img(ctx, 'remains', 203, 912, 328, 74); bottom = 84; }
-    if (c.shuffle) shuffleIcon(ctx, 560, 920);
-    blocks(ctx, [c.playImmediately ? { kind: 'head', text: 'PLAY IMMEDIATELY' } : null, body(c.text, 40), c.flavour ? { kind: 'gap', h: 14 } : null, flav(c.flavour, 33)], { x: box.x, y: box.y, w: box.w - (c.shuffle ? 60 : 0), h: box.h - bottom });
+    if (c.shuffle) shuffleIcon(ctx, 568, 912);
+    const fl = bottomFlavour(ctx, c.flavour, box, c.shuffle ? 200 : 0, bottom);
+    blocks(ctx, [c.playImmediately ? { kind: 'head', text: 'PLAY IMMEDIATELY' } : null, body(c.text, 38)], { x: box.x, y: box.y, w: box.w, h: box.h - bottom - fl - (c.shuffle ? 70 : 0) }, 'top');
     footer(ctx, c);
+  };
+  const bottomFlavour = (ctx, text, box, reserveW, reserveH) => {
+    if (!text) return 0; const w = box.w - reserveW; let size = 30, L;
+    for (; size > 18; size -= 1) { L = layout(ctx, text, w, size, { italic: true, lh: 1.1 }); if (L.lines.length <= 3) break; }
+    const y = box.y + box.h - reserveH - L.h + 4; drawText(ctx, L, box.x, y, w, { align: reserveW ? 'left' : 'center' }); return L.h + 12;
   };
   T.event = eventLike('event');
   T.villainEvent = eventLike('villainEvent');
   T.city = (ctx, c) => {
     const box = standard(ctx, c, 'city', { keywords: c.keywords || 'City', tint: '#b97a55' });
     if (c.secret) secretBadge(ctx, 60, 64, 44);
-    blocks(ctx, [c.glory ? { kind: 'glory', value: c.glory } : null, ...testsOf(c), body(c.text, 36), c.flavour ? { kind: 'gap', h: 10 } : null, flav(c.flavour, 31)], box);
+    const fl = bottomFlavour(ctx, c.flavour, box, 0, 0);
+    blocks(ctx, [c.glory ? { kind: 'glory', value: c.glory } : null, ...testsOf(c), body(c.text, 32)], { x: box.x, y: box.y, w: box.w, h: box.h - fl }, 'top');
     footer(ctx, c);
   };
   const secretBadge = (ctx, cx, cy, r) => {
@@ -323,12 +358,12 @@
     if (c.emblem || c.emblemImg) factionCoin(ctx, c, 112, 104, 62);
     const esc = c.escape && c.escape.skill;
     const stats = [['Fight Dice', c.dice != null ? c.dice : 3], ['Wounds', c.wounds || 1]]; if (c.defense) stats.push(['Defense', c.defense]);
-    blocks(ctx, [c.glory ? { kind: 'gloryE', value: c.glory } : null, { kind: 'stats', items: stats }, { kind: 'gap', h: 6 }, body(c.text, 33)], { x: box.x, y: box.y - 6, w: box.w, h: box.h - (esc ? 64 : 0) });
+    blocks(ctx, [c.glory ? { kind: 'gloryE', value: c.glory } : null, { kind: 'stats', items: stats }, { kind: 'gap', h: 6 }, c.text ? { kind: 'text', text: c.text, size: 31, align: 'center' } : null], { x: box.x, y: box.y - 6, w: box.w, h: box.h - (esc ? 64 : 0) });
     if (esc) {
-      const y = 950; ctx.font = `400 66px ${BANG}`; const ew = ctx.measureText('ESCAPE –').width; let tw = test(ctx, c.escape, 0, 0, 44, false);
+      const y = 948; ctx.font = `400 76px ${BANG}`; const ew = ctx.measureText('ESCAPE –').width; let tw = test(ctx, c.escape, 0, 0, 44, false);
       const k = Math.min(1, (box.w - 70 - ew - 12) / tw); const sx = 100;
-      ctx.save(); ctx.textBaseline = 'middle'; const g = ctx.createLinearGradient(0, y - 26, 0, y + 26); g.addColorStop(0, '#e8f59a'); g.addColorStop(1, '#3f8a1e');
-      ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#13240a'; ctx.strokeText('ESCAPE –', sx, y + 3); ctx.fillStyle = g; ctx.fillText('ESCAPE –', sx, y + 3); ctx.restore();
+      ctx.save(); ctx.font = `400 76px ${BANG}`; ctx.textBaseline = 'middle'; const g = ctx.createLinearGradient(0, y - 30, 0, y + 30); g.addColorStop(0, '#f6f9b0'); g.addColorStop(0.5, '#a9d444'); g.addColorStop(1, '#4b8a1a');
+      ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#1b330b'; ctx.strokeText('ESCAPE –', sx, y + 3); ctx.fillStyle = g; ctx.fillText('ESCAPE –', sx, y + 3); ctx.restore();
       test(ctx, c.escape, sx + ew + 12, y, 44 * k);
     }
     footer(ctx, c);
@@ -342,12 +377,14 @@
     if (c.activate) { ctx.beginPath(); ctx.arc(650, 666, 30, 0, Math.PI * 2); ctx.fillStyle = '#4f8a3a'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#e9f5d9'; ctx.stroke(); R.icon(ctx, 'lightning-arc', 630, 646, 40, '#ffffff'); }
     const bon = (c.bonuses || []).filter(b => b && b.skill && b.value);
     const loy = deck === 'ally' && c.loyalty != null && c.loyalty !== '';
-    blocks(ctx, [c.immobile ? { kind: 'head', text: 'IMMOBILE', size: 40, color: '#5a3a12' } : null, body(c.text, 38), bon.length ? { kind: 'bonus', items: bon } : null, flav(c.flavour, 32)],
-      { x: box.x + (loy ? 30 : 0), y: box.y, w: box.w - (c.activate ? 40 : 0) - (loy ? 30 : 0), h: box.h - (loy ? 92 : 0) });
+    const fl = bottomFlavour(ctx, c.flavour, box, 0, 0);
+    const list = deck === 'ally' ? [c.immobile ? { kind: 'head', text: 'IMMOBILE', size: 40, color: '#5a3a12' } : null, bon.length ? { kind: 'bonus', items: bon } : null, body(c.text, 34)]
+      : [c.immobile ? { kind: 'head', text: 'IMMOBILE', size: 40, color: '#5a3a12' } : null, body(c.text, 33), bon.length ? { kind: 'bonus', items: bon } : null];
+    blocks(ctx, list, { x: box.x + (loy ? 44 : 0), y: box.y + 4, w: box.w - (c.activate ? 50 : 0) - (loy ? 44 : 0), h: box.h - fl - 4 }, fl ? 'top' : 'middle');
     if (loy) {
-      line(ctx, 'LOYALTY', 112, 922, 120, { size: 26, family: OSW, weight: 700, color: '#1e140a', align: 'left' });
-      ctx.beginPath(); ctx.arc(138, 962, 26, 0, Math.PI * 2); const g = ctx.createRadialGradient(130, 952, 2, 138, 962, 26); g.addColorStop(0, '#a77ad6'); g.addColorStop(1, '#3e1d6b'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140a20'; ctx.stroke();
-      line(ctx, String(c.loyalty), 138, 965, 40, { size: 36, family: GOUDY, color: '#fff', stroke: '#140a20', strokeW: 4 });
+      line(ctx, 'LOYALTY', 100, 912, 130, { size: 32, family: OSW, weight: 700, color: '#1e140a', align: 'left' });
+      ctx.beginPath(); ctx.arc(126, 958, 31, 0, Math.PI * 2); const g = ctx.createRadialGradient(118, 948, 2, 126, 958, 31); g.addColorStop(0, '#a77ad6'); g.addColorStop(1, '#3e1d6b'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140a20'; ctx.stroke();
+      line(ctx, String(c.loyalty), 126, 961, 44, { size: 44, family: GOUDY, color: '#fff', stroke: '#140a20', strokeW: 5 });
     }
     footer(ctx, c);
   };
@@ -369,8 +406,8 @@
     img(ctx, 'front-villain', 0, 0, 750, 1050);
     art(ctx, c.art, 64, 124, 548, 622, c.icon, '#7f8f6a', seed);
     ctx.strokeStyle = 'rgba(10,6,2,.9)'; ctx.lineWidth = 3; ctx.strokeRect(64, 124, 548, 622);
-    line(ctx, c.name || '', 430, 88, 500, { size: 78, family: BANG, color: '#fffdf2', stroke: '#0c0703', strokeW: 9, letter: 1 });
-    if (c.subtitle) line(ctx, c.subtitle.toUpperCase(), 700, 152, 380, { size: 40, family: BANG, color: '#d8291c', stroke: '#1a0503', strokeW: 6, align: 'right', letter: 1 });
+    smallCaps(ctx, c.name || '', 430, 84, 500, 80, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 9, letter: 2 });
+    if (c.subtitle) smallCaps(ctx, c.subtitle, 700, 148, 380, 44, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#d8291c', stroke: '#1a0503', strokeW: 6, letter: 1, align: 'right' });
     factionCoin(ctx, c, 108, 104, 64);
     sphere(ctx, 636, 300, 50, SPH.search, c.search != null ? c.search : 3, { splash: true }); arcText(ctx, 'SEARCH', 636, 300, 74, 34, '#fffdf2', '#1a0d04', -115);
     sphere(ctx, 636, 478, 50, SPH.combat, c.combat != null ? c.combat : 3, { splash: true }); arcText(ctx, 'COMBAT', 636, 478, 74, 34, '#fffdf2', '#1a0d04', -115);
@@ -413,6 +450,7 @@
   const scW = (ctx, t, s) => { let w = 0; t.split(/(\s+)/).forEach(p => { if (!p.trim()) { ctx.font = `400 ${s}px ${GOUDY}`; w += ctx.measureText(' ').width; return; } ctx.font = `400 ${s}px ${GOUDY}`; w += ctx.measureText(p[0].toUpperCase()).width; ctx.font = `400 ${s * 0.78}px ${GOUDY}`; w += ctx.measureText(p.slice(1).toUpperCase()).width; }); return w; };
   const drawSC = (ctx, t, x, y, s, color) => { ctx.fillStyle = color; t.split(/(\s+)/).forEach(p => { if (!p.trim()) { ctx.font = `400 ${s}px ${GOUDY}`; x += ctx.measureText(' ').width; return; } ctx.font = `400 ${s}px ${GOUDY}`; ctx.fillText(p[0].toUpperCase(), x, y); x += ctx.measureText(p[0].toUpperCase()).width; ctx.font = `400 ${s * 0.78}px ${GOUDY}`; ctx.fillText(p.slice(1).toUpperCase(), x, y); x += ctx.measureText(p.slice(1).toUpperCase()).width; }); };
 
+  const setMark = (ctx, c, sx, sy, r) => { ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1e140a'; ctx.stroke(); R.icon(ctx, c.setIcon || 'compass', sx - r * 0.7, sy - r * 0.7, r * 1.4, '#1e140a'); };
   /* ---------- artifact and adventure (1050 x 750) ---------- */
   const ART_SLOTS = { relic: [882, 80, 130, 125], armor: [884, 205, 130, 129], weapon: [884, 329, 130, 130], temple: [885, 459, 130, 128] };
   const ADV_SLOTS = { myth: [865, 51, 134, 130], fate: [863, 169, 134, 133], magik: [862, 286, 134, 133], death: [862, 410, 134, 130] };
@@ -421,8 +459,9 @@
     img(ctx, 'artifact-frame', 0, 0, 1050, 750);
     const marks = (c.marks || []).slice(); if (c.temple && !marks.includes('temple')) marks.push('temple');
     marks.forEach(m => { const s = ART_SLOTS[m]; if (s) img(ctx, 'icon-' + m, s[0], s[1], s[2], s[3]); });
-    line(ctx, String(c.fortune != null && c.fortune !== '' ? c.fortune : '#'), 150, 604, 150, { size: 96, family: BANG, color: '#fffdf2', stroke: '#2a1a04', strokeW: 9 });
-    line(ctx, c.name || '', 586, 630, 600, { size: 88, family: BANG, color: '#fffdf2', stroke: '#0c0703', strokeW: 10, letter: 2 });
+    line(ctx, String(c.fortune != null && c.fortune !== '' ? c.fortune : '#'), 146, 602, 150, { size: 84, family: BANG, color: '#fffdf2', stroke: '#3a2604', strokeW: 6 });
+    smallCaps(ctx, c.name || '', 586, 624, 600, 88, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 6, letter: 5, hscale: 1.28, shadow: 'rgba(0,0,0,.55)' });
+    setMark(ctx, c, 976, 666, 22);
     let txt = c.text || '';
     if (c.temple) txt = `**Temple:** place ${c.templeFortune || 0} Fortune here.${c.escape && c.escape.skill ? ' **Escape:** ' + FG.testText(c.escape) + '.' : ''}${txt ? ' ' + txt : ''}`;
     if (txt) {
@@ -441,8 +480,9 @@
       ctx.save(); ctx.globalAlpha = 0.95; ctx.drawImage(tmp, 85, 55, 760, 440); ctx.restore();
     }
     (c.marks || []).forEach(m => { const s = ADV_SLOTS[m]; if (s) img(ctx, 'icon-' + m, s[0], s[1], s[2], s[3]); });
-    if (c.flavour) { const L = layout(ctx, c.flavour, 560, 40, { italic: true, lh: 1.15 }); drawText(ctx, L, 165, 110, 560, { align: 'left', color: c.art && c.art.src ? '#fffaf0' : INK }); }
-    line(ctx, c.name || '', 115, 566, 680, { size: 88, family: BANG, color: '#fffdf2', stroke: '#0c0703', strokeW: 10, align: 'left', letter: 2 });
+    if (c.flavour) { let fs = 28, L; for (; fs > 18; fs -= 1) { L = layout(ctx, c.flavour, 545, fs, { italic: true, lh: 1.15 }); if (L.h <= 330) break; } drawText(ctx, L, 171, 108, 545, { align: 'left', color: c.art && c.art.src ? '#fffaf0' : '#3a2812' }); }
+    setMark(ctx, c, 980, 705, 22);
+    smallCaps(ctx, c.name || '', 115, 560, 680, 88, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 6, letter: 5, align: 'left', hscale: 1.28, shadow: 'rgba(0,0,0,.55)' });
     img(ctx, 'adv-rules', 108, 610, 586, 116);
     if (c.text) { let s = 31, L; for (; s > 16; s -= 1) { L = layout(ctx, c.text, 540, s, { lh: 1.1 }); if (L.h <= 72) break; } drawText(ctx, L, 133, 621 + (72 - L.h) / 2, 540, { align: 'left' }); }
     line(ctx, String(c.danger || 3), 920, 628, 90, { size: 100, family: BANG, color: '#fffdf2', stroke: '#2a0c05', strokeW: 9 });
@@ -454,8 +494,8 @@
     ctx.fillStyle = '#1d2a22'; ctx.fillRect(0, 0, 1800, 1200);
     art(ctx, c.art, 25, 115, 784, 962, c.icon, '#a98a5c', R.hash(c.id));
     img(ctx, 'hero-bg', 0, 0, 1800, 1200);
-    line(ctx, c.name || 'Hero', 61, 80, 760, { size: 112, family: BANG, color: '#fffdf2', stroke: '#0c0703', strokeW: 12, align: 'left', letter: 2 });
-    if (c.subtitle) line(ctx, c.subtitle.toUpperCase(), 804, 160, 420, { size: 50, family: BANG, color: '#f2d33a', stroke: '#0c0703', strokeW: 7, align: 'right', letter: 1 });
+    smallCaps(ctx, c.name || 'Hero', 61, 76, 760, 116, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 11, letter: 3, align: 'left' });
+    if (c.subtitle) smallCaps(ctx, c.subtitle, 804, 156, 420, 54, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#f2d33a', stroke: '#0c0703', strokeW: 7, letter: 1, align: 'right' });
     img(ctx, 'world', 1213, 24, 97, 98);
     ctx.font = `400 60px ${BANG}`; const sw = ctx.measureText('START: ').width;
     line(ctx, 'START:', 1322, 76, 200, { size: 60, family: BANG, color: '#e8281c', stroke: '#0c0703', strokeW: 7, align: 'left', letter: 1 });
@@ -470,11 +510,12 @@
     }
     // abilities
     const abil = (c.abilities || []).filter(a => a && (a.name || a.text));
-    let size = 44, rows;
-    const build = () => { rows = abil.map(a => { const nw = a.name ? scW(ctx, a.name, size) + 18 : 0; const L = layout(ctx, a.text || '', 760 - nw, size * 0.78, { lh: 1.15 }); return { a, nw, L, h: Math.max(size * 1.15, L.h) + size * 0.55 }; }); return rows.reduce((s, r) => s + r.h, 0); };
-    while (build() > 440 && size > 22) size -= 1;
-    let y = 300 + Math.max(0, (440 - rows.reduce((s, r) => s + r.h, 0)) / 2);
-    rows.forEach(r => { if (r.a.name) drawSC(ctx, r.a.name, 900, y + size * 0.9, size, '#a3170f'); drawText(ctx, r.L, 900 + r.nw, y + size * 0.16, 760 - r.nw, { align: 'left' }); y += r.h; });
+    let size = 50, rows;
+    const build = () => { rows = abil.map(a => { const nm = a.name ? a.name + ' -' : ''; const nw = nm ? scW(ctx, nm, size) + 14 : 0; const L = layout(ctx, a.text || '', 780 - nw, size * 0.72, { lh: 1.18 }); return { a, nm, nw, L, h: Math.max(size * 1.1, L.h + size * 0.2) }; }); const t = rows.reduce((s, r) => s + r.h, 0); return t + Math.max(0, rows.length - 1) * size * 1.2; };
+    while (build() > 430 && size > 22) size -= 1;
+    const gap = rows.length > 1 ? Math.min(size * 1.6, (430 - rows.reduce((s, r) => s + r.h, 0)) / (rows.length - 1)) : 0;
+    let y = 300;
+    rows.forEach(r => { if (r.nm) drawSC(ctx, r.nm, 917, y + size * 0.85, size, '#a3170f'); drawText(ctx, r.L, 917 + r.nw, y + size * 0.85 - r.L.size * 0.82, 780 - r.nw, { align: 'left' }); y += r.h + gap; });
     if (c.quote) { const L = layout(ctx, c.quote, 780, 32, { italic: true }); drawText(ctx, L, 868, 790 - L.h / 2 + 10, 780, { align: 'left' }); }
     const sk = c.skills || {};
     [['combat', 873, 940], ['agility', 1112, 938], ['cunning', 980, 1074], ['lore', 1228, 1073]].forEach(([k, x, yy]) => line(ctx, String(sk[k] != null ? sk[k] : 3), x, yy + 4, 70, { size: 66, family: GOUDY, color: '#fffdf2', stroke: '#140a04', strokeW: 7 }));
