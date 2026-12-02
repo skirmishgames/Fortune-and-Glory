@@ -16,7 +16,8 @@
   const NAMES = ['back-event', 'back-villainEvent', 'back-city', 'back-gear', 'back-ally', 'back-enemy', 'back-villain', 'back-common', 'back-artifact',
     'back-adventure', 'back-mission', 'front-danger', 'front-cliff', 'front-villain', 'title-brass', 'banner-steel', 'corners', 'remains', 'parch-tan', 'parch-white',
     'parch-pale', 'plank', 'coin', 'crate', 'hero-bg', 'world', 'divider', 'artifact-frame', 'adventure-frame', 'adv-rules', 'icon-relic', 'icon-armor',
-    'icon-weapon', 'icon-temple', 'icon-myth', 'icon-fate', 'icon-magik', 'icon-death'];
+    'icon-weapon', 'icon-temple', 'icon-myth', 'icon-fate', 'icon-magik', 'icon-death',
+    'vo-rules', 'vo-plain', 'vo-back', 'vo-zeppelin', 'vo-divider', 'vo-bar', 'vo-bar2', 'vo-trident-l', 'vo-trident-r', 'vo-search'];
   const A = R.asset = {};
   let assetsP = null;
   R.assetsReady = () => assetsP || (assetsP = Promise.all(NAMES.map(n => new Promise(res => {
@@ -524,18 +525,151 @@
     ctx.font = `400 26px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.85)'; ctx.textAlign = 'right'; ctx.fillText(['Fan-made hero', c.set, c.author].filter(Boolean).join(' · '), 1780, 1185); ctx.textAlign = 'left';
   };
 
+  /* ---------- Vile Organization cards: 1200 x 1800 (4 x 6 in), Zeppelin 1800 x 1200 ---------- */
+  const VO_RED = '#a8160e';
+  const emblemIn = (ctx, c, cx, cy, r, color = '#b3170f') => {
+    const im = c.emblemImg && R.img(c.emblemImg);
+    if (im) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip(); const k = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight); ctx.drawImage(im, cx - im.naturalWidth * k / 2, cy - im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); ctx.restore(); }
+    else if (c.emblem) { const z = r * 1.5; R.icon(ctx, c.emblem, cx - z / 2 + r * 0.04, cy - z / 2 + r * 0.05, z, 'rgba(40,8,4,.55)'); R.icon(ctx, c.emblem, cx - z / 2, cy - z / 2, z, color); }
+  };
+  const voCoin = (ctx, c, cx, cy, r) => { img(ctx, 'coin', cx - r, cy - r, 2 * r, 2 * r); emblemIn(ctx, c, cx, cy, r * 0.82); };
+  const voTitle = (ctx, text, cx, cy, maxW, size, color, stroke) => smallCaps(ctx, text || '', cx, cy, maxW, size, { family: BANG, weight: 400, small: 0.82, keepLower: true, color, stroke, strokeW: size * 0.13, letter: 2 });
+  const voSearch = (ctx, cx, cy, value, z = 1) => {
+    const w = 188 * z, hgt = 177 * z; img(ctx, 'vo-search', cx - w / 2, cy - hgt / 2, w, hgt);
+    line(ctx, String(value), cx + 8 * z, cy + 18 * z, 80 * z, { size: 78 * z, family: GOUDY, color: '#fffdf2', stroke: '#1a2a0a', strokeW: 7 * z });
+  };
+  const oswald = (ctx, text, x, y, size, color = '#16120c', align = 'left', maxW) => {
+    ctx.save(); ctx.font = `700 ${size}px ${OSW}`; let w = ctx.measureText(text).width; const k = maxW && w > maxW ? maxW / w : 1;
+    ctx.translate(align === 'center' ? x - w * k / 2 : x, y); ctx.scale(k, 1); ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(text, 0, 0); ctx.restore();
+  };
+  /* Flowing text panel. items: title, flav, text, divider, bar, row, rhead, gap. Shrinks until it fits. */
+  const voFlow = (ctx, items, box, o = {}) => {
+    items = items.filter(Boolean);
+    const widthAt = (y) => { for (const n of (o.narrow || [])) if (y >= n.from && y < n.to) return n.w; return box.w; };
+    const plan = (s) => {
+      const ops = []; let y = box.y;
+      items.forEach((it) => {
+        const w = widthAt(y), k = s / 34;
+        switch (it.kind) {
+          case 'title': { const h = s * 1.38; ops.push({ it, y, h, w }); y += h; break; }
+          case 'flav': { const L = layout(ctx, it.text, w - (it.indent ? s : 0), s * 0.94, { italic: true, lh: 1.08 }); ops.push({ it, y, h: L.h, w, L }); y += L.h + s * 0.12; break; }
+          case 'text': { const L = layout(ctx, it.text, w - (it.indent ? s : 0), s, { lh: 1.1 }); ops.push({ it, y, h: L.h, w, L }); y += L.h + s * 0.32; break; }
+          case 'divider': { const h = s * 1.2; ops.push({ it, y, h, w }); y += h; break; }
+          case 'bar': case 'row': { const h = 104 * k; ops.push({ it, y, h, w }); y += h + s * 0.25; break; }
+          case 'rhead': { const h = s * 1.7; ops.push({ it, y, h, w }); y += h; break; }
+          case 'gap': { y += s * (it.h || 0.5); break; }
+        }
+      });
+      return { ops, end: y };
+    };
+    let s = o.size || 34, P;
+    for (; s >= 13; s -= 0.5) { P = plan(s); if (P.end <= box.y + box.h) break; }
+    const k = s / 34;
+    P.ops.forEach(({ it, y, h, w, L }) => {
+      const x = box.x;
+      switch (it.kind) {
+        case 'title': drawSC(ctx, it.text + (it.dash ? ' –' : ''), x, y + s * 1.12, s * 1.18, it.color || VO_RED); break;
+        case 'flav': drawText(ctx, L, x + (it.indent ? s : 0), y, w, { align: it.center ? 'center' : 'left' }); break;
+        case 'text': drawText(ctx, L, x + (it.indent ? s : 0), y, w, { align: it.center ? 'center' : 'left' }); break;
+        case 'divider': { const dw = box.w + 70, dh = 144 * dw / 1050; img(ctx, 'vo-divider', x - 35, y + h / 2 - 35 * dw / 1050, dw, dh); break; }
+        case 'bar': {
+          img(ctx, 'vo-bar2', x - 24, y, box.w + 48, h);
+          oswald(ctx, it.text || '', x + 4, y + h / 2 + 2 * k, 56 * k, '#16120c', 'left', box.w - (it.search != null && it.search !== '' ? 210 * k : 20));
+          if (it.search != null && it.search !== '') voSearch(ctx, x + box.w - 70 * k, y + h / 2, it.search, 0.85 * k * 1.25);
+          break;
+        }
+        case 'row': {
+          img(ctx, 'vo-bar', x - 24, y, box.w + 48, h);
+          oswald(ctx, it.roll || '', x + 30 * k, y + h / 2 + 2 * k, 60 * k, '#16120c', 'left', 200 * k);
+          oswald(ctx, it.text || '', x + box.w * 0.58, y + h / 2 + 2 * k, 56 * k, '#16120c', 'center', box.w * 0.7);
+          break;
+        }
+        case 'rhead': {
+          ctx.font = `700 ${s * 1.3}px ${GOUDY}`; ctx.fillStyle = INK; ctx.textBaseline = 'middle';
+          ctx.fillText('D6 Roll', x + 40 * k, y + h * 0.48); ctx.textAlign = 'center'; ctx.fillText('Result', x + box.w * 0.55, y + h * 0.48); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.strokeStyle = 'rgba(30,20,10,.75)'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.moveTo(x - 10, y + h - 4 * k); ctx.lineTo(x + box.w + 10, y + h - 4 * k); ctx.stroke(); break;
+        }
+      }
+    });
+  };
+  const voSections = (list, o = {}) => {
+    const out = [];
+    (list || []).filter(x => x && (x.title || x.text || x.flavour)).forEach((sec, i) => {
+      if (i && o.dividers) out.push({ kind: 'divider' });
+      if (o.bars) { out.push({ kind: 'bar', text: sec.title || '', search: sec.search }); if (sec.search != null && sec.search !== '') out.push({ kind: 'gap', h: 1.1 }); }
+      else if (sec.title) out.push({ kind: 'title', text: sec.title, dash: !!o.dash });
+      if (sec.flavour) out.push({ kind: 'flav', text: sec.flavour, indent: !o.bars });
+      if (sec.text) out.push({ kind: 'text', text: sec.text, indent: !o.bars });
+    });
+    return out;
+  };
+  const voFooter = (ctx, c, x, y) => { ctx.font = `400 22px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.textBaseline = 'alphabetic'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), x, y); };
+  const voHeader = (ctx, c, title) => {
+    img(ctx, 'vo-trident-l', 126, 96, 141, 83); img(ctx, 'vo-trident-r', 930, 96, 141, 83);
+    voTitle(ctx, title, 600, 138, 640, 66, '#b0261a', '#1a0805');
+  };
+  T.vileOrg = (ctx, c) => {
+    img(ctx, 'vo-rules', 0, 0, 1200, 1800);
+    art(ctx, c.art, 800, 300, 270, 480, c.icon || 'cowled', '#8f9a6a', R.hash(c.id));
+    voCoin(ctx, c, 135, 142, 64); voCoin(ctx, c, 1065, 142, 64);
+    voTitle(ctx, c.name, 600, 140, 780, 70, '#fffdf2', '#1a0d04');
+    ctx.save(); ctx.font = `700 46px ${OSW}`; ctx.textBaseline = 'middle'; ctx.fillStyle = '#16120c'; ctx.fillText('Henchmen:', 112, 252); const hw = ctx.measureText('Henchmen: ').width;
+    ctx.fillStyle = '#3d7a2e'; ctx.font = `700 42px ${OSW}`; const hn = c.henchmen || ''; const room = 720 - 112 - hw; const nw = ctx.measureText(hn).width; ctx.translate(112 + hw, 252); ctx.scale(nw > room ? room / nw : 1, 1); ctx.fillText(hn, 0, 0); ctx.restore();
+    voFlow(ctx, voSections(c.sections, { dividers: true }), { x: 100, y: 440, w: 1000, h: 1290 }, { size: 46, narrow: [{ from: 0, to: 770, w: 690 }] });
+    voFooter(ctx, c, 70, 1755);
+  };
+  T.vileTactics = (ctx, c) => {
+    img(ctx, 'vo-plain', 0, 0, 1200, 1800); voHeader(ctx, c, c.name);
+    const hasCoin = c.emblem || c.emblemImg; if (hasCoin) voCoin(ctx, c, 1035, 290, 62);
+    const rows = (c.rows || []).filter(r => r && (r.roll || r.title || r.text));
+    const items = voSections(c.sections, {}).concat(rows.length ? [{ kind: 'gap', h: 0.3 }, { kind: 'rhead' }, { kind: 'gap', h: 0.3 }] : []);
+    rows.forEach(r => { items.push({ kind: 'row', roll: r.roll, text: r.title }); if (r.flavour) items.push({ kind: 'flav', text: r.flavour, center: true }); if (r.text) items.push({ kind: 'text', text: r.text, center: true }); });
+    voFlow(ctx, items, { x: 110, y: 230, w: 980, h: 1500 }, { size: 44, narrow: hasCoin ? [{ from: 0, to: 370, w: 830 }] : [] });
+    voFooter(ctx, c, 70, 1755);
+  };
+  T.vileOutpost = (ctx, c) => {
+    img(ctx, 'vo-plain', 0, 0, 1200, 1800); voHeader(ctx, c, c.name);
+    const secs = (c.sections || []).slice(); if (c.search != null && c.search !== '' && secs.length) secs[secs.length - 1] = Object.assign({}, secs[secs.length - 1], { search: c.search });
+    const items = [c.intro ? { kind: 'text', text: c.intro, center: true } : null, c.intro ? { kind: 'divider' } : null].concat(voSections(secs, { bars: true, dividers: true }));
+    voFlow(ctx, items, { x: 120, y: 240, w: 960, h: 1490 }, { size: 44 });
+    voFooter(ctx, c, 70, 1755);
+  };
+  T.vileZeppelin = (ctx, c, side) => {
+    const s = side === 'back' ? Object.assign({ id: c.id, emblem: c.emblem, emblemImg: c.emblemImg }, c.back || {}) : c;
+    art(ctx, s.art, 29, 156, 746, 772, s.icon || 'zeppelin', '#7d93a8', R.hash(c.id + side));
+    img(ctx, 'vo-zeppelin', 0, 0, 1800, 1200);
+    voCoin(ctx, c, 122, 128, 82);
+    if (s.label) voTitle(ctx, s.label, 330, 80, 330, 62, '#fffdf2', '#1a0d04');
+    voTitle(ctx, s.name, 500, s.label ? 172 : 140, 560, 104, '#fffdf2', '#1a0d04');
+    if (s.flavour) { const L = layout(ctx, s.flavour, 700, 32, { italic: true, lh: 1.1 }); drawText(ctx, L, 62, 1130 - L.h, 700, { align: 'center', color: '#fbf3df' }); }
+    const hasS = s.search != null && s.search !== '';
+    if (hasS) voSearch(ctx, 1690, 1040, s.search, 1);
+    voFlow(ctx, voSections(s.sections, { dash: true }), { x: 830, y: 150, w: 860, h: 990 }, { size: 42, narrow: hasS ? [{ from: 930, to: 9999, w: 700 }] : [] });
+    ctx.font = `400 22px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.85)'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), 1480, 1172);
+  };
+  T.vileBack = (ctx, c, wide) => {
+    if (wide) { ctx.save(); ctx.translate(1800, 0); ctx.rotate(Math.PI / 2); }
+    img(ctx, 'vo-back', 0, 0, 1200, 1800);
+    const cx = 642, cy = 1016, r = 372;
+    const g = ctx.createRadialGradient(cx - 90, cy - 110, 30, cx, cy, r); g.addColorStop(0, '#fff1a0'); g.addColorStop(0.45, '#f2c533'); g.addColorStop(1, '#b77a0c');
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    emblemIn(ctx, c, cx, cy, r * 0.78, '#8e1a12');
+    if (wide) ctx.restore();
+  };
+
   /* ---------- backs ---------- */
   const BACK_IMG = { event: 'back-event', villainEvent: 'back-villainEvent', city: 'back-city', enemy: 'back-enemy', villain: 'back-villain', gear: 'back-gear', ally: 'back-ally', common: 'back-common', artifact: 'back-artifact', adventure: 'back-adventure', mission: 'back-mission' };
 
   /* ---------- override draw ---------- */
-  const SCALE = { poker: 750 / 63.5, wide: 1050 / 88.9, hero: 1800 / 203.2 };
+  const SCALE = { poker: 750 / 63.5, wide: 1050 / 88.9, hero: 1800 / 203.2, org: 1200 / 101.6, orgWide: 1800 / 152.4 };
   R.draw = (ctx, card, side = 'front', dpi = 150) => {
     const t = FG.TYPES[card.type]; const size = t.size; const sz = FG.SIZES[size]; const s = dpi / 25.4;
     ctx.save();
     if (side === 'deckback') {
       const custom = card.backImg || R.customBacks[t.deck];
       const im = custom && R.img(custom);
-      if (im) { ctx.setTransform(s, 0, 0, s, 0, 0); const k = Math.max(sz.w / im.naturalWidth, sz.h / im.naturalHeight); ctx.drawImage(im, (sz.w - im.naturalWidth * k) / 2, (sz.h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      if (!im && t.deck === 'vile') { const k = s / SCALE[size]; ctx.setTransform(k, 0, 0, k, 0, 0); T.vileBack(ctx, card, size === 'orgWide'); }
+      else if (im) { ctx.setTransform(s, 0, 0, s, 0, 0); const k = Math.max(sz.w / im.naturalWidth, sz.h / im.naturalHeight); ctx.drawImage(im, (sz.w - im.naturalWidth * k) / 2, (sz.h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
       else if (BACK_IMG[t.deck] && A[BACK_IMG[t.deck]] && !(card.type === 'enemy' && card.deckName && card.deckName !== 'Enemies') && (!TINT[t.deck] || t.deck === 'mission')) {
         const px = size === 'poker' ? [750, 1050] : [1050, 750]; ctx.setTransform(s * sz.w / px[0], 0, 0, s * sz.h / px[1], 0, 0); img(ctx, BACK_IMG[t.deck], 0, 0, px[0], px[1]);
       } else { ctx.setTransform(s, 0, 0, s, 0, 0); R.back(ctx, t.deck, R.backLabel(card) || 'Cards', card.set, sz.w, sz.h); }

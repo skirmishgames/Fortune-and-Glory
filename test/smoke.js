@@ -18,6 +18,8 @@ const { chromium } = require('playwright');
     }
     const pdf = await pg.evaluate(async () => { const doc = await FG.print.cards(FG.app.cards.slice(0, 4), { paper: 'letter', dpi: 100 }); return doc.output('arraybuffer').byteLength; });
     if (pdf < 10000) errors.push('Card PDF too small');
+    const vpdf = await pg.evaluate(async () => { const cs = ['vileOrg', 'vileTactics', 'vileOutpost', 'vileZeppelin'].map(t => FG.newCard(t)); const doc = await FG.print.cards(cs, { paper: 'a4', dpi: 60 }); return doc.getNumberOfPages(); });
+    if (vpdf !== 6) errors.push('Vile Organization PDF should have 6 pages, got ' + vpdf);
     const bk = await pg.evaluate(async () => { const a = FG.app.adventures[0]; const doc = await FG.print.booklet(a, FG.app.cards.filter(c => a.cardIds.includes(c.id)), { dpi: 80 }); return doc.getNumberOfPages(); });
     if (bk < 2) errors.push('Booklet has too few pages');
     const ref = await pg.evaluate(async () => { const d = await FG.ref.pdf(FG.ref.SHEETS.map(x => x.id)); return d.getNumberOfPages(); });
@@ -28,4 +30,4 @@ const { chromium } = require('playwright');
   if (errors.length) { console.error('FAIL\n' + errors.join('\n')); process.exit(1); }
   console.log('Smoke test passed');
 })();
-const FG_TYPES = ['danger', 'artifact', 'adventure', 'event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally', 'common', 'mission', 'location', 'hero'];
+const FG_TYPES = ['danger', 'artifact', 'adventure', 'event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally', 'common', 'mission', 'location', 'hero', 'vileOrg', 'vileTactics', 'vileOutpost', 'vileZeppelin'];

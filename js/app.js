@@ -80,7 +80,7 @@
 
   const zoomCard = async (c) => {
     const wrap = h('div', {}, h('h2', {}, c.name || 'Card'));
-    const sides = R.sides(c).concat(c.type === 'danger' || c.type === 'hero' ? [] : ['deckback']);
+    const sides = R.sides(c).concat(FG.TYPES[c.type].twoSided || c.type === 'hero' ? [] : ['deckback']);
     const row = h('div', { class: 'row', style: 'align-items:flex-start' }); wrap.appendChild(row);
     for (const s of sides) { const im = h('img', { alt: '', style: `width:${c.type === 'hero' ? '100%' : '300px'};max-width:100%;border-radius:10px` }); row.appendChild(im); im.src = await thumb(c, s, 200); }
     openModal(wrap, true);
@@ -173,6 +173,24 @@
           if (list.length < 5) wrap.appendChild(h('button', { type: 'button', class: 'btn alt small', onclick: () => { list.push({ name: '', text: '' }); set(f.k, list.slice(), true); } }, '+ Add ability'));
           form.appendChild(wrap); break;
         }
+        case 'sections': case 'rows': {
+          const rows = f.kind === 'rows'; const list = (v || []).slice(); const wrap = h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label));
+          list.forEach((a, i) => {
+            const roll = rows ? h('input', { type: 'text', value: a.roll || '', placeholder: '1-2', style: 'max-width:90px' }) : null;
+            const ti = h('input', { type: 'text', value: a.title || '', placeholder: rows ? 'Result title' : 'Section title' });
+            const fl = h('input', { type: 'text', value: a.flavour || '', placeholder: 'Colour text in italics (optional)' });
+            const tx = h('textarea', { rows: 3, placeholder: 'Rules. Use **bold**, *italic*, {x} and {combat} style tags.' }); tx.value = a.text || '';
+            const upd = () => { list[i] = Object.assign({}, a, { title: ti.value, flavour: fl.value, text: tx.value }, rows ? { roll: roll.value } : {}); set(f.k, list.slice()); };
+            [roll, ti, fl, tx].filter(Boolean).forEach(x => { x.oninput = upd; });
+            const mv = (d) => { const j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; set(f.k, list.slice(), true); };
+            wrap.appendChild(h('div', { class: 'list-item' }, h('div', { class: 'row' }, roll, h('div', { class: 'grow' }, ti),
+              h('button', { type: 'button', class: 'btn ghost small', title: 'Move up', onclick: () => mv(-1) }, '↑'), h('button', { type: 'button', class: 'btn ghost small', title: 'Move down', onclick: () => mv(1) }, '↓'),
+              h('button', { type: 'button', class: 'btn danger small', onclick: () => { list.splice(i, 1); set(f.k, list.slice(), true); } }, '✕')),
+              h('div', { style: 'margin-top:6px' }, fl), h('div', { style: 'margin-top:6px' }, tx)));
+          });
+          if (list.length < (f.max || 6)) wrap.appendChild(h('button', { type: 'button', class: 'btn alt small', onclick: () => { list.push(rows ? { roll: '', title: '', text: '' } : { title: '', text: '' }); set(f.k, list.slice(), true); } }, rows ? '+ Add result' : '+ Add section'));
+          form.appendChild(wrap); break;
+        }
         case 'bonuses': {
           const list = (v || []).slice(); const wrap = h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label));
           list.forEach((b, i) => {
@@ -186,7 +204,7 @@
         }
       }
     });
-    if (card.type === 'villain') form.insertBefore(artControl('Custom emblem picture (optional, replaces the emblem icon)', card.emblemImg ? { src: card.emblemImg } : null, (a) => { card.emblemImg = a && a.src; onChange(true); }, true), form.children[2] || null);
+    if (card.type === 'villain' || /^vile/.test(card.type)) form.insertBefore(artControl('Custom emblem picture (optional, replaces the emblem icon)', card.emblemImg ? { src: card.emblemImg } : null, (a) => { card.emblemImg = a && a.src; onChange(true); }, true), form.children[2] || null);
     return form;
   };
 
@@ -302,7 +320,7 @@
       grid, backsPanel());
     draw();
   };
-  const BACK_DECKS = ['event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally', 'common', 'mission', 'location', 'artifact', 'adventure'];
+  const BACK_DECKS = ['event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally', 'common', 'mission', 'location', 'artifact', 'adventure', 'vile'];
   const backsPanel = () => {
     const det = h('details', { class: 'panel', style: 'margin-top:20px' }, h('summary', { style: 'cursor:pointer;font-weight:700' }, 'Card backs used when printing'));
     const grid = h('div', { class: 'card-grid', style: 'margin-top:12px' });
@@ -312,7 +330,7 @@
       for (const d of BACK_DECKS) {
         const type = Object.keys(FG.TYPES).find(t => FG.TYPES[t].deck === d); const dummy = FG.newCard(type); dummy.id = 'back-' + d; dummy.updated = JSON.stringify(R.customBacks[d] || '').length;
         const im = h('img', { alt: '' }); const custom = !!R.customBacks[d];
-        grid.appendChild(h('div', { class: 'ctile', style: 'cursor:default' }, h('div', { class: 'img', style: FG.TYPES[type].size === 'wide' ? 'aspect-ratio:88.9/63.5' : '' }, im),
+        grid.appendChild(h('div', { class: 'ctile', style: 'cursor:default' }, h('div', { class: 'img', style: FG.TYPES[type].size === 'poker' ? '' : `aspect-ratio:${FG.SIZES[FG.TYPES[type].size].w}/${FG.SIZES[FG.TYPES[type].size].h}` }, im),
           h('div', { class: 'nm' }, FG.DECKS[d].label), h('div', { class: 'row' },
             h('button', { class: 'btn alt small', type: 'button', onclick: async () => { const f = await pickFile('image/*'); if (!f) return; const src = await S.readImage(f, 1400); R.customBacks[d] = src; await R.loadImage(src); await S.setting('backs', R.customBacks); thumbs.clear(); draw(); } }, 'Upload'),
             custom ? h('button', { class: 'btn ghost small', type: 'button', onclick: async () => { delete R.customBacks[d]; await S.setting('backs', R.customBacks); thumbs.clear(); draw(); } }, 'Reset') : null)));
@@ -346,10 +364,10 @@
     const t = FG.TYPES[c.type]; const isHero = c.type === 'hero', wide = t.size === 'wide';
     let side = 'front';
     const canvas = h('canvas'); const saved = h('span', { class: 'saved' });
-    const sides = R.sides(c).concat(c.type === 'danger' || c.type === 'hero' ? [] : ['deckback']);
-    const labels = { front: c.type === 'danger' ? 'Danger' : 'Front', back: 'Cliffhanger', deckback: 'Card back' };
+    const sides = R.sides(c).concat(FG.TYPES[c.type].twoSided || c.type === 'hero' ? [] : ['deckback']);
+    const labels = { front: c.type === 'danger' ? 'Danger' : 'Front', back: c.type === 'danger' ? 'Cliffhanger' : 'Back', deckback: 'Card back' };
     const st = h('div', { class: 'side-tabs' }, ...sides.map(s => h('button', { type: 'button', class: s === side ? 'on' : '', onclick: (e) => { side = s; st.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.target.classList.add('on'); paint(); } }, labels[s])));
-    const paint = () => R.canvas(c, side, isHero ? 110 : 200, canvas);
+    const paint = () => R.canvas(c, side, isHero ? 110 : /^org/.test(t.size) ? 140 : 200, canvas);
     let raf = 0; const repaint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); };
     const save = debounce(async () => { c.updated = Date.now(); await A.saveCard(c); saved.textContent = 'Saved'; setTimeout(() => { saved.textContent = ''; }, 1500); }, 400);
     const formWrap = h('div', { class: 'panel' });
@@ -665,7 +683,7 @@
         anat('adventure', null, ['Pairs with an artifact. Its title starts with "of". The shield is the danger value: how many dangers must be overcome to recover the artifact. The side icons are Myth, Fate, Magik and Death, which other cards refer to. The colour text sets the scene and the strip at the bottom holds the special adventure rules.']),
         anat('villain', null, ['Villains race the heroes for artifacts using Search, and fight one round at a time with Combat. Give each villain one ability that changes how heroes play around them.']),
         anat('enemy', null, ['Enemies are fought to the finish. The first keyword is the enemy type. The escape test at the bottom lets a hero run instead. A good starting point is fight dice equal to wounds plus one, and Glory equal to wounds.']),
-        P('**Events** are kept in hand and played any time unless marked *Play immediately*. **Villain events** move the vile organisation forward. **City** cards can be events, secrets (red ! icon, kept in hand) or dangers. **Gear** and **Allies** cost 5 Glory in a city and give skill bonuses; allies can desert on a failed Loyalty test. **Common items** show their own price. **Personal missions** are private goals with a permanent reward. **Hero sheets** are full characters with four skills, wounds, defense and up to five abilities.')),
+        P('**Events** are kept in hand and played any time unless marked *Play immediately*. **Villain events** move the vile organisation forward. **City** cards can be events, secrets (red ! icon, kept in hand) or dangers. **Gear** and **Allies** cost 5 Glory in a city and give skill bonuses; allies can desert on a failed Loyalty test. **Common items** show their own price. **Personal missions** are private goals with a permanent reward. **Hero sheets** are full characters with four skills, wounds, defense and up to five abilities. **Vile Organizations** are the large 4 x 6 inch cards for the cooperative game: the organization card with its henchmen and special rules, a D6 **Tactics** chart, an **Outpost** card, and a two-sided landscape sheet for a vehicle or lair like the Zeppelin. Pick an emblem and it appears on the title bar and the card back.')),
       sec('g-tests', 'Tests and odds',
         P('A test names a skill, a target number and the successes needed. The hero rolls dice equal to their skill. Every die at or above the target is a success, and as long as a roll scores at least one success the hero rolls again. The test passes once the successes add up.'),
         P('That reroll rule makes tests easier than they look, so check the odds before you set the Glory.'),

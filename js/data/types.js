@@ -16,7 +16,9 @@ FG.TEST_SKILLS = [
 FG.SIZES = {
   poker: { w: 63.5, h: 88.9, label: 'Standard card (63.5 x 88.9 mm)' },
   wide: { w: 88.9, h: 63.5, label: 'Landscape card (88.9 x 63.5 mm)' },
-  hero: { w: 203.2, h: 135.5, label: 'Hero sheet (203 x 135 mm)' }
+  hero: { w: 203.2, h: 135.5, label: 'Hero sheet (203 x 135 mm)' },
+  org: { w: 101.6, h: 152.4, label: 'Vile Organization card (4 x 6 in)' },
+  orgWide: { w: 152.4, h: 101.6, label: 'Vile Organization landscape card (6 x 4 in)' }
 };
 
 /* Deck colours. Each deck gets its own frame so cards sort at a glance. */
@@ -35,7 +37,8 @@ FG.DECKS = {
   location: { label: 'Locations', frame: '#2f6a74', frame2: '#123a40', back: 'Locations' },
   artifact: { label: 'Artifact', frame: '#9a7a2a', frame2: '#5a4310', back: 'Artifact' },
   adventure: { label: 'Adventure', frame: '#6b6457', frame2: '#37332b', back: 'Adventure' },
-  hero: { label: 'Hero', frame: '#24382b', frame2: '#101b14', back: null }
+  hero: { label: 'Hero', frame: '#24382b', frame2: '#101b14', back: null },
+  vile: { label: 'Vile Organization', frame: '#5a2a1a', frame2: '#2a120a', back: 'Vile Organization' }
 };
 
 FG.EMBLEMS = ['skull-crossed-bones', 'eagle-emblem', 'evil-hand', 'dragon-head', 'fist', 'all-seeing-eye',
@@ -304,6 +307,91 @@ FG.TYPES = {
       ...tail
     ]
   },
+  vileOrg: {
+    label: 'Vile Organization', size: 'org', deck: 'vile',
+    blurb: 'The organization card for the cooperative game: its henchmen, special rules, outposts and figures.',
+    defaults: { name: 'Cult of the Spider Queen', emblem: 'hanging-spider', icon: 'hooded-figure', henchmen: 'Silk Acolytes',
+      sections: [
+        { title: 'Webs of Influence', flavour: 'Every port has a merchant who owes the Cult a favour.', text: 'At the start of the game, place 1 **Web** marker in each Major City. A Hero who ends their move in a city with a Web marker loses 1 Glory.' },
+        { title: 'Silk Acolytes', flavour: 'They move without a sound.', text: 'The Cult has a pool of 8 Acolyte figures. Each Acolyte is an Enemy with Fight Dice 3, Wounds 2 and Escape Agility 5+ (X).' },
+        { title: 'Nests (Outposts)', text: 'The Cult begins with one Nest in a random Location. See the Nest outpost card.' },
+        { title: 'The Queen Awakens', text: 'When the Villain track reaches its halfway point, every Acolyte on the board gains +1 Fight Dice for the rest of the game.' }] },
+    fields: [
+      { k: 'name', label: 'Organization name', kind: 'text' },
+      { k: 'emblem', label: 'Emblem (coins on the title bar and the card back)', kind: 'icon', set: 'emblems' },
+      { k: 'henchmen', label: 'Henchmen', kind: 'text' },
+      { k: 'art', label: 'Henchman figure picture (right of the rules)', kind: 'art' },
+      { k: 'icon', label: 'Placeholder icon', kind: 'icon' },
+      { k: 'sections', label: 'Special rules (title, colour text, rules)', kind: 'sections', max: 6 },
+      ...tail
+    ]
+  },
+  vileTactics: {
+    label: 'Vile Organization Tactics', size: 'org', deck: 'vile',
+    blurb: 'The tactics chart the organization rolls on each Villain phase.',
+    defaults: { name: 'Spider Cult Tactics', emblem: 'hanging-spider',
+      sections: [{ title: 'Spinning the Web', flavour: 'Patience is the Queen’s first virtue.', text: 'Each time you roll on this chart, if a Hero is in a city with a Web marker, roll again and use both results.' }],
+      rows: [
+        { roll: '1-2', title: 'New Nest', text: 'Place a new **Nest** in a random Location (limit 1 per space).' },
+        { roll: '3-4', title: 'Silken Snare', flavour: 'The threads tighten.', text: 'Every Hero at an Artifact Adventure must pass an {agility} 5+ {x} test or end their Adventure phase.' },
+        { roll: '5-6', title: 'Brood Swarm', text: 'Place an Acolyte figure on every Artifact Adventure without a Villain. Move the Villain track up 1.' }] },
+    fields: [
+      { k: 'name', label: 'Title (e.g. Spider Cult Tactics)', kind: 'text' },
+      { k: 'emblem', label: 'Emblem coin (optional, next to the opening rules)', kind: 'icon', set: 'emblems', none: true },
+      { k: 'sections', label: 'Opening rules (optional)', kind: 'sections', max: 2 },
+      { k: 'rows', label: 'D6 results', kind: 'rows', max: 6 },
+      ...tail
+    ]
+  },
+  vileOutpost: {
+    label: 'Vile Organization Outpost', size: 'org', deck: 'vile',
+    blurb: 'How the organization’s outposts appear, what they do, and how heroes attack them.',
+    defaults: { name: 'Outpost: Spider Nests', emblem: 'hanging-spider', intro: 'Nests are hidden deep in jungle and caves, where the Cult breeds its swarms.', search: 5,
+      sections: [
+        { title: 'Spider Nest', text: 'The Cult starts with one Nest in a random Location.\n**Villain Bonus:** During the Outpost step of the Villain phase, roll a D6 for each Nest. On a 5 or 6, place an Acolyte figure on the nearest Artifact Adventure.' },
+        { title: 'Attacking a Nest', text: 'Any Hero in a space with a Nest may attack it instead of their normal Adventure phase. They must first make a Sneak test against Search 5.\nIf they get past, fight 2 Acolytes, one after the other. Win and the Nest is destroyed: gain 1 Fortune and 5 Glory.' }] },
+    fields: [
+      { k: 'name', label: 'Title (e.g. Outpost: Spider Nests)', kind: 'text' },
+      { k: 'intro', label: 'Opening text', kind: 'area' },
+      { k: 'emblem', label: 'Emblem (shown on the card back)', kind: 'icon', set: 'emblems' },
+      { k: 'sections', label: 'Sections (each gets its own title bar)', kind: 'sections', max: 4 },
+      { k: 'search', label: 'Search value (coin on the last title bar; leave empty for none)', kind: 'num', min: 0, max: 9 },
+      ...tail
+    ]
+  },
+  vileZeppelin: {
+    label: 'Zeppelin / Vehicle sheet', size: 'orgWide', deck: 'vile', twoSided: true,
+    blurb: 'A landscape rules card for a vehicle or lair, two-sided like the Zeppelin (competitive and cooperative sides).',
+    defaults: { name: 'Zeppelin', label: 'War', emblem: 'eagle-emblem', icon: 'zeppelin', search: 5,
+      flavour: 'The great airship drifts above the clouds, its searchlights sweeping the ground for anyone foolish enough to be seen.',
+      sections: [
+        { title: 'Shadow of the Zeppelin', text: 'Enemies and Villains in the Zeppelin’s space or an adjacent space gain +1 Fight Dice.' },
+        { title: 'Movement', text: 'During the Villain phase, the Zeppelin moves up to 3 spaces towards the Artifact with the highest Fortune.' },
+        { title: 'Infiltration', text: 'A Hero in the Zeppelin’s space may sneak aboard. Make a Sneak test against its Search value. Pass: gain 5 Glory and the Villain track moves down 1.' }],
+      back: { name: 'Zeppelin', label: 'Cargo', icon: 'zeppelin', flavour: 'Crates of stolen relics fill the hold.',
+        sections: [{ title: 'Cargo Hold', text: 'Each Artifact the Villains recover is placed on this card. A Hero who infiltrates the Zeppelin may steal one.' }] } },
+    fields: [
+      { kind: 'head', label: 'Front' },
+      { k: 'label', label: 'Small title line (e.g. War)', kind: 'text' },
+      { k: 'name', label: 'Title', kind: 'text' },
+      { k: 'emblem', label: 'Emblem coin', kind: 'icon', set: 'emblems' },
+      { k: 'art', label: 'Picture (left)', kind: 'art' },
+      { k: 'icon', label: 'Placeholder icon', kind: 'icon' },
+      { k: 'flavour', label: 'Colour text (under the picture)', kind: 'area' },
+      { k: 'sections', label: 'Special rules', kind: 'sections', max: 5 },
+      { k: 'search', label: 'Search value (empty for none)', kind: 'num', min: 0, max: 9 },
+      { kind: 'head', label: 'Back' },
+      { k: 'back.label', label: 'Small title line', kind: 'text' },
+      { k: 'back.name', label: 'Title', kind: 'text' },
+      { k: 'back.art', label: 'Picture (left)', kind: 'art' },
+      { k: 'back.icon', label: 'Placeholder icon', kind: 'icon' },
+      { k: 'back.flavour', label: 'Colour text', kind: 'area' },
+      { k: 'back.sections', label: 'Special rules', kind: 'sections', max: 5 },
+      { k: 'back.search', label: 'Search value (empty for none)', kind: 'num', min: 0, max: 9 },
+      ...tail
+    ]
+  },
+
   hero: {
     label: 'Hero sheet', size: 'hero', deck: 'hero',
     blurb: 'A full hero character sheet with skills, wounds and abilities.',

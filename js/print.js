@@ -6,7 +6,7 @@
 
   /* How many cards of a size fit on a page, centred. Hero sheets go one per landscape page. */
   const grid = (size, paper) => {
-    const pp = PAPER()[paper]; const s = FG.SIZES[size]; const margin = 9;
+    const pp = PAPER()[paper]; const s = FG.SIZES[size]; const margin = /^org/.test(size) ? 3 : 9;
     let pw = pp.w, ph = pp.h, orient = 'portrait';
     if (size === 'hero') { pw = pp.h; ph = pp.w; orient = 'landscape'; }
     const cols = Math.max(1, Math.floor((pw - 2 * margin) / s.w)), rows = Math.max(1, Math.floor((ph - 2 * margin) / s.h));
@@ -32,7 +32,7 @@
     cards.forEach(c => { const n = c.copies == null ? 1 : +c.copies; const sz = FG.TYPES[c.type].size; for (let i = 0; i < n; i++) (bySize[sz] = bySize[sz] || []).push(c); });
     const canvas = document.createElement('canvas');
     const addPage = (g) => { if (!doc) doc = new Doc({ orientation: g.orient, unit: 'mm', format: [g.pw, g.ph].sort((a, b) => g.orient === 'landscape' ? b - a : a - b) }); else doc.addPage([g.pw, g.ph].sort((a, b) => g.orient === 'landscape' ? b - a : a - b), g.orient); };
-    for (const size of ['poker', 'wide', 'hero']) {
+    for (const size of ['poker', 'wide', 'org', 'orgWide', 'hero']) {
       const list = bySize[size]; if (!list) continue; const g = grid(size, paper);
       for (let p = 0; p < list.length; p += g.per) {
         const page = list.slice(p, p + g.per);
