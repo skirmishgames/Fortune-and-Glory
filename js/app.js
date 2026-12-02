@@ -742,6 +742,7 @@
       h('p', {}, 'A free fan project for players of Fortune and Glory: The Cliffhanger Game. The game has a generous fan community that has made new dangers, villains, heroes and whole expansions for years. This workshop makes that easier: design cards and adventures in your browser, print them at home, and share them.'),
       h('h2', {}, 'Credits'),
       h('p', {}, 'Fortune and Glory: The Cliffhanger Game was designed by Jason C. Hill and published by Flying Frog Productions. This site is not affiliated with or endorsed by Flying Frog Productions. Card frames, backs and symbols come from the official cards and the fan community templates, used for non-commercial fan content in the same way fans have shared new cards for years. They remain the property of Flying Frog Productions, and will be removed on request.'),
+      h('p', { html: 'Get the game and its expansions from the <a href="https://flyingfrogproductions.mybigcommerce.com/fortune-and-glory/" target="_blank" rel="noopener">official Flying Frog Productions store</a>.' }),
       h('p', { html: 'Icons from <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Fonts: Alfa Slab One, Rye, Oswald, Crimson Pro, IM Fell English and Cinzel, under the SIL Open Font License. PDFs are made with jsPDF.' }),
       h('p', {}, 'Fan-made entries belong to their designers and are credited on each page.'),
       h('h2', {}, 'Contact'),
