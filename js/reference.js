@@ -101,7 +101,7 @@
       ['Roll fight dice', 'You roll dice equal to your **COMBAT** (plus Gear, Allies and cards). The enemy rolls its **FIGHT DICE**. Both roll at the same time.'],
       ['Count hits', 'Every die showing **4, 5 or 6** is **1 hit**.'],
       ['Defense', '**DEFENSE** stops that many hits every time hits are taken. Each hit left over is **1 wound**.'],
-      ['Check', 'Enemy wounds equal its **WOUNDS**: it is defeated, take its **GLORY** (even if you are KO\'d too). Your wounds equal your **HEALTH**: you are **KO\'d**. Neither: fight another round.']
+      ['Check', 'Enemy wounds equal its **HEALTH**: it is defeated, take its **GLORY** (even if you are KO\'d too). Your wounds equal your **HEALTH**: you are **KO\'d**. Neither: fight another round.']
     ];
     let y = 186;
     steps.forEach(([t, d], i) => {
@@ -131,7 +131,7 @@
     s += label(694, ey, 'VS', { family: BANG, size: 26, weight: 400, color: '#5a3410' }); ey += 26;
     s += ex('ENEMY', 'Fight Dice 3', [5, 3, 1]);
     s += textBlock(590, ey - 4, 208, '**1 hit**. Your hero has Defense 1, so it is stopped: **no wounds**.', { size: 13, align: 'center' }).svg; ey += 58;
-    s += textBlock(590, ey, 208, 'An enemy with Wounds 2 is defeated this round. Take its Glory.', { size: 13, align: 'center', italic: true, color: '#5a3410' }).svg;
+    s += textBlock(590, ey, 208, 'An enemy with Health 2 is defeated this round. Take its Glory.', { size: 13, align: 'center', italic: true, color: '#5a3410' }).svg;
 
     // lower panels
     const box = (x, y, w, h, title, style, body, ic) => {
@@ -144,7 +144,7 @@
     s += box(gx + bw + 14, gy, bw, bh, 'Fighting a villain', 'red', 'Only **one fight round**. The villain rolls its **COMBAT**.\nGain **1 Glory per hit** you do.\nYou **cannot escape**. At wounds equal to its Health the villain is KO\'d and leaves the board.\n**Bodyguards:** +1 Combat and +1 Health each. The first wounds past Defense remove them.', 'cowled');
     s += box(gx + 2 * (bw + 14), gy, bw, bh, 'Sneak test', 'dark', 'Pressing on past a villain at an adventure? First pick a number **1 to 6** and roll the villain\'s **SEARCH** dice.\nNo die shows it: carry on.\nEach die that does: **one fight round** against the villain.', 'spy');
     s += box(gx, gy + bh + 14, bw, bh, 'Exert', 'brass', 'On **cliffhanger** and **escape** tests only: take **1 wound** to roll **1 extra die**.\nExert as often as you like, one at a time, but you **cannot KO yourself**.\nThe extra dice last for that roll only.', 'fist');
-    s += box(gx + bw + 14, gy + bh + 14, bw, bh, 'Knocked out', 'red', 'Lay your hero down in your **starting city**. Lose any danger markers.\nRoll a die: discard that many in any mix of **Gear, Allies, Glory and Fortune**.\nRoll for each artifact: **1 to 3** it is lost.\nCo-op: never lose Fortune this way.\nBack up, fully healed, in the **End phase**.', 'skull-crossed-bones');
+    s += box(gx + bw + 14, gy + bh + 14, bw, bh, 'Knocked out', 'red', 'Lay your hero down in your **starting city**. Lose any danger markers.\nRoll a die: discard that many in any mix of **Gear, Allies, Glory and Fortune**.\nRoll for each artifact: **1 to 3** it is lost.\nCo-op and team: no Fortune lost.\nBack up, fully healed, in the **End phase**.', 'skull-crossed-bones');
     s += box(gx + 2 * (bw + 14), gy + bh + 14, bw, bh, 'Henchmen and escorts', 'steel', '**Henchman figure** in your space: your move ends and you fight it at once.\n**Escorted:** draw another enemy card and add them together until a normal enemy turns up.\nCards that cannot be used during a round can be used between rounds.', 'crossed-swords');
     return { w: W, h: H, svg: s };
   };
@@ -268,7 +268,7 @@
     s += textBlock(60, 734, 420, 'Roll dice equal to the villain\'s **SEARCH**, minus **1 die for each hero** in its space (not a Nazi villain with bodyguards).', { size: 13.5 }).svg;
     s += die(66, 768, 34, 6, true) + die(104, 768, 34, 4, true) + label(150, 785, 'Each 4, 5, 6: 1 danger marker', { anchor: 'start', size: 13.5, color: '#3f7a1c' });
     s += die(66, 812, 34, 1, false) + label(150, 829, 'Each 1: the villain takes 1 wound (ignores Defense)', { anchor: 'start', size: 13.5, color: RED });
-    s += textBlock(60, 862, 430, 'Markers equal the danger value: the villain **takes the artifact** (special adventure text is ignored).\n**Temple:** each success also takes 1 Fortune. Any 1s: roll dice equal to the danger value, each 1 or 2 adds a collapse marker.\n**Deep jungle:** villains explore like heroes. A villain does not block movement and there is only 1 per space.', { size: 12.6, lh: 1.24 }).svg;
+    s += textBlock(60, 862, 430, 'Markers equal the danger value (not temples): the villain **takes the artifact** (special adventure text is ignored).\n**Temple:** each success also takes 1 Fortune. Any 1s: roll dice equal to the danger value, each 1 or 2 adds a collapse marker.\n**Deep jungle:** villains explore like heroes. A villain does not block movement and there is only 1 per space.', { size: 12.6, lh: 1.24 }).svg;
 
     // returning to base & track
     s += panel(520, 682, 294, 200, { fill: '#f4e6c3' });

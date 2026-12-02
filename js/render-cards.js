@@ -246,7 +246,7 @@
   const PARCH = { event: 'parch-tan', villainEvent: 'parch-white', city: 'parch-pale', enemy: 'parch-tan', gear: 'parch-white', ally: 'parch-white', common: 'parch-tan', mission: 'parch-tan', location: 'parch-pale' };
   const BACK = { event: 'back-event', villainEvent: 'back-villainEvent', city: 'back-city', enemy: 'back-enemy', gear: 'back-gear', ally: 'back-ally', common: 'back-common', mission: 'back-ally', location: 'back-event' };
   const TINT = { mission: '#4a2f6a', location: '#2a5f6a' };
-  const INSET = { villainEvent: 16, city: 14, enemy: 18, gear: 14, ally: 18, mission: 18 };
+  const INSET = {};
   const base = (ctx, deck) => {
     const n = BACK[deck] || 'back-event', im = A[n], d = INSET[deck];
     if (im && d) { ctx.fillStyle = '#0a0908'; ctx.fillRect(0, 0, 750, 1050); const k = im.naturalWidth / 750; ctx.drawImage(im, d * k, d * k, im.naturalWidth - 2 * d * k, im.naturalHeight - 2 * d * k, 0, 0, 750, 1050); }
