@@ -300,3 +300,22 @@ details.faq > summary:hover { color: var(--accent); }
   .com-item .ic { width: 60px; height: 60px; }
 }
 @media print { .masthead, .foot, .toolbar { display: none; } }
+
+/* tips page */
+.tip > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tip-title { margin-right: 4px; }
+.tip-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; font-weight: 400; }
+.tag { font: 600 .72rem/1 var(--sans, system-ui); padding: 4px 7px; border-radius: 999px; background: var(--chip, rgba(120,90,50,.14)); color: var(--ink-soft, inherit); white-space: nowrap; }
+.tag.goal { background: rgba(60,110,60,.16); }
+.tag.src-official { background: #2f5d8a; color: #fff; }
+.tag.src-workshop { background: #8a5a1c; color: #fff; }
+.tag.src-community { background: rgba(140,30,20,.15); }
+.tip-why, .tip-watch { margin: 0 0 .6em; }
+.tip-rule { border-left: 3px solid var(--accent); padding: .1em 0 .1em .8em; margin: 0 0 .6em; }
+.tip-rule p { margin: 0 0 .5em; }
+.tip-watch { color: var(--muted, #6a5a44); }
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.preset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.preset h3 { margin: .2em 0; }
+.preset ul { margin: .4em 0 0; padding-left: 1.1em; }
+@media print { #tabs, .toolbar, .guide-nav, header .theme, footer { display: none !important; } details.faq > summary::after { content: ""; } }

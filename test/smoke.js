@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: vp, acceptDownloads: true });
     pg.on('pageerror', e => errors.push(String(e))); pg.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await pg.goto(url); await pg.waitForFunction('window.FG_READY === true', null, { timeout: 30000 });
-    for (const h of ['#/', '#/cards', '#/adventures', '#/community', '#/submit', '#/reference', '#/guide', '#/faq', '#/about']) {
+    for (const h of ['#/', '#/cards', '#/adventures', '#/community', '#/submit', '#/reference', '#/guide', '#/faq', '#/tips', '#/about']) {
       await pg.evaluate(x => { location.hash = x; }, h); await pg.waitForTimeout(700);
       const txt = await pg.textContent('#view'); if (/Something went wrong/.test(txt)) errors.push('View failed: ' + h);
     }

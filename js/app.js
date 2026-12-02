@@ -756,6 +756,51 @@
     draw();
   };
 
+  V.tips = (params) => {
+    tab('tips');
+    const MODE = { any: 'Any game', competitive: 'Competitive', coop: 'Co-op and solo' };
+    const GOAL = { story: 'Story', faster: 'Faster', easier: 'Easier', harder: 'Harder' };
+    const byId = {}; FG.TIPS.forEach(g => g.items.forEach(it => { byId[it.id] = it; }));
+    const mode = h('select', { 'aria-label': 'Game type' }, h('option', { value: '' }, 'All games'), h('option', { value: 'competitive' }, 'Competitive'), h('option', { value: 'coop' }, 'Co-op and solo'));
+    const goal = h('select', { 'aria-label': 'Goal' }, h('option', { value: '' }, 'Any goal'), ...Object.entries(GOAL).map(([k, v]) => h('option', { value: k }, k === 'story' ? 'More story' : v + ' games')));
+    const list = h('div'); const count = h('p', { class: 'small muted' });
+    const jump = (id) => { const el = document.getElementById(id); if (!el) return; if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const nav = h('nav', { class: 'guide-nav' }, ...FG.TIPS.map(g => h('a', { class: 'btn alt small', href: '#/tips', onclick: (e) => { e.preventDefault(); jump('tips-' + g.id); } }, g.title)),
+      h('a', { class: 'btn alt small', href: '#/tips', onclick: (e) => { e.preventDefault(); jump('tips-presets'); } }, 'Ready-made sets'),
+      h('a', { class: 'btn alt small', href: '#/tips', onclick: (e) => { e.preventDefault(); jump('tips-myths'); } }, 'Already in the rules'));
+    const badges = (it) => h('span', { class: 'tip-tags' }, h('span', { class: 'tag src-' + it.source.toLowerCase() }, it.source === 'Official' ? 'Official option' : it.source === 'Workshop' ? 'Table tip' : 'House rule'),
+      ...it.modes.map(m => h('span', { class: 'tag' }, MODE[m])), ...it.goals.map(g => h('span', { class: 'tag goal' }, GOAL[g])));
+    const item = (it) => h('details', { class: 'faq tip', id: 'tip-' + it.id }, h('summary', {}, h('span', { class: 'tip-title' }, it.title), badges(it)),
+      h('div', { class: 'faq-a' },
+        h('p', { class: 'tip-why', html: `<strong>Why:</strong> ${B.md(it.why)}` }),
+        h('div', { class: 'tip-rule', html: it.rule.split('\n\n').map(p => `<p>${B.md(p)}</p>`).join('') }),
+        it.watch ? h('p', { class: 'tip-watch', html: `<strong>Watch out:</strong> ${B.md(it.watch)}` }) : null));
+    const draw = () => {
+      list.innerHTML = ''; let n = 0;
+      FG.TIPS.forEach(g => {
+        const items = g.items.filter(it => (!mode.value || it.modes.includes(mode.value) || it.modes.includes('any')) && (!goal.value || it.goals.includes(goal.value)));
+        if (!items.length) return; n += items.length;
+        list.appendChild(h('section', { class: 'panel faq-group', id: 'tips-' + g.id }, h('h2', {}, g.title), h('p', { class: 'muted', style: 'margin-top:0' }, g.blurb), ...items.map(item)));
+      });
+      count.textContent = mode.value || goal.value ? `${n} tip${n === 1 ? '' : 's'} shown` : '';
+    };
+    mode.onchange = draw; goal.onchange = draw;
+    const presets = h('section', { class: 'panel faq-group', id: 'tips-presets' }, h('h2', {}, 'Ready-made sets'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'Not sure where to start? Pick a set, agree on it before setup, and change one thing at a time after that.'),
+      h('div', { class: 'preset-grid' }, ...FG.TIPS_PRESETS.map(pr => h('div', { class: 'preset' }, h('h3', {}, pr.title), h('p', { class: 'small muted' }, pr.who),
+        h('ul', {}, ...pr.ids.map(id => h('li', {}, h('a', { href: '#/tips', onclick: (e) => { e.preventDefault(); mode.value = ''; goal.value = ''; draw(); jump('tip-' + id); } }, byId[id] ? byId[id].title : id))))))));
+    const myths = h('section', { class: 'panel faq-group', id: 'tips-myths' }, h('h2', {}, 'Already in the rules'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'Popular house rules that fix something the Revised Edition already handles.'),
+      ...FG.TIPS_MYTHS.map(m => h('details', { class: 'faq' }, h('summary', {}, m.q), h('div', { class: 'faq-a', html: `<p>${B.md(m.a)}</p>` }))));
+    const printBtn = h('button', { class: 'btn alt small', type: 'button', onclick: () => { document.querySelectorAll('details.tip, #tips-myths details').forEach(d => { d.open = true; }); window.print(); } }, 'Print this page');
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Table tips and house rules')),
+      h('p', {}, 'Ways to make Fortune and Glory faster, friendlier, tougher or more like a movie. Table tips change nothing in the rules. House rules do, so agree on them before setup. Everything here was checked against the Revised Edition rulebook, and the rulebook\'s own optional rules are marked.'),
+      h('div', { class: 'toolbar' }, mode, goal, printBtn), nav, count, list, presets, myths,
+      h('div', { class: 'panel' }, h('p', { style: 'margin:0', html: `Have a house rule your group swears by? Email <a href="mailto:${CONTACT}">${CONTACT}</a> and it may end up here.` })));
+    draw();
+    if (params.get('t')) setTimeout(() => jump('tip-' + params.get('t')), 50);
+  };
+
   V.about = () => {
     tab('about');
     view.append(h('div', { class: 'panel parch reader' },
@@ -791,6 +836,7 @@
       else if (parts[0] === 'guide') await V.guide();
       else if (parts[0] === 'reference') await V.reference(params);
       else if (parts[0] === 'faq') V.faq(params);
+      else if (parts[0] === 'tips') V.tips(params);
       else if (parts[0] === 'about') V.about();
       else V.home();
     } catch (e) { console.error(e); view.appendChild(h('p', {}, 'Something went wrong: ' + e.message)); }
