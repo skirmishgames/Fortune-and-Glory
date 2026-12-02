@@ -9,6 +9,10 @@
     --example            mark as a workshop example
     --id slug            choose the folder name
     --dry                check only, write nothing
+    --designer-url URL   link on the designer's name (e.g. their BGG profile)
+    --support-url URL    "Support the designer" link (e.g. Buy Me a Coffee)
+    --source-url URL     where the original release lives (e.g. the BGG file page)
+    --art-credit "text"  who the pictures come from
 
   node tools/add-submission.js --feedback <id> [--version 1.1]
       record one playtest report; at 3 reports the entry becomes Playtested
@@ -106,7 +110,10 @@ const entry = {
   version: (adventure && adventure.version) || (existing && existing.version) || '1.0',
   focus: (adventure && adventure.playtest && adventure.playtest.focus || []).filter(Boolean),
   example: !!opt('--example') || undefined,
-  artCredit: sub.artCredit || undefined, icon: adventure ? adventure.coverIcon : undefined, cover: cover || undefined,
+  artCredit: (typeof opt('--art-credit') === 'string' ? opt('--art-credit') : sub.artCredit) || (existing && existing.artCredit) || undefined,
+  designerUrl: (typeof opt('--designer-url') === 'string' ? opt('--designer-url') : '') || (existing && existing.designerUrl) || undefined,
+  supportUrl: (typeof opt('--support-url') === 'string' ? opt('--support-url') : '') || (existing && existing.supportUrl) || undefined,
+  sourceUrl: (typeof opt('--source-url') === 'string' ? opt('--source-url') : '') || (existing && existing.sourceUrl) || undefined, icon: adventure ? adventure.coverIcon : undefined, cover: cover || undefined,
   file: `${id}/package.json`
 };
 

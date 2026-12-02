@@ -2,6 +2,26 @@
   "updated": "2026-12-02",
   "entries": [
     {
+      "id": "adventures-in-the-lost-world",
+      "title": "Adventures in the Lost World",
+      "author": "Simon (dragoncymru)",
+      "kind": "adventure",
+      "summary": "Simon's classic fan expansion: lost plateaus, dinosaurs, monster enemies and Captain Jack Fry. 69 cards that shuffle into your normal decks.",
+      "cards": 63,
+      "added": "2026-12-02",
+      "updated": "2026-12-02",
+      "playtested": true,
+      "feedback": 0,
+      "version": "1.0",
+      "focus": [],
+      "artCredit": "From Simon's original cards",
+      "designerUrl": "https://boardgamegeek.com/user/dragoncymru",
+      "supportUrl": "https://buymeacoffee.com/dragoncymru",
+      "icon": "treasure-map",
+      "cover": "adventures-in-the-lost-world/cover.jpg",
+      "file": "adventures-in-the-lost-world/package.json"
+    },
+    {
       "id": "the-crowe-expedition",
       "title": "The Crowe Expedition",
       "author": "Ivan",

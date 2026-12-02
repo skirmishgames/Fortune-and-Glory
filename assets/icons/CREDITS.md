@@ -5,3 +5,5 @@ Icons in `js/data/icons.js` come from [game-icons.net](https://game-icons.net), 
 Icons used: skull-crossed-bones, tribal-shield, crossed-swords, coins, two-coins, anticlockwise-rotation, eagle-emblem, evil-hand, dragon-head, fist, all-seeing-eye, cowled, ninja-head, spy, pirate-flag, rope-bridge, gold-scarab, ancient-ruins, scroll-unfurled, modern-city, cobra, whip, fedora, knapsack, treasure-map, globe, jungle, desert, mountain-climbing, waves, iceberg, cave-entrance, castle-ruins, egyptian-temple, mayan-pyramid, island, zeppelin, biplane, lightning-arc, compass, open-treasure-chest, torch, revolver, machete, snake, hanging-spider, mummy-head, moai, gems, sinking-ship, mine-wagon, jeep, camel, elephant, gorilla, floating-ghost, crystal-ball, spell-book, person, hourglass, binoculars, old-lantern, padlock, key, great-pyramid, totem-mask, crown, pentacle, tentacle-strike, bat-wing, shark-fin, sailboat, airplane, pistol-gun, machine-gun, trench-knife, heraldic-sun, aztec-calendar-sun, dagger-rose, plain-dagger, wolf-head, raven, hooded-figure.
 
 The favicon is drawn for this site.
+
+- dino-footprint: drawn for this site (no licence needed).

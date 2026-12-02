@@ -578,8 +578,11 @@
     const actions = [add, o.adventure ? h('button', { class: 'btn alt', type: 'button', onclick: () => printBooklet(o.adventure, cards) }, 'Booklet PDF') : null,
       cards.length ? h('button', { class: 'btn alt', type: 'button', onclick: () => printCards(cards, e.title) }, 'Cards PDF') : null,
       o.adventure ? null : h('a', { class: 'btn ghost', href: feedbackHref(e.title, e.version, e.focus, e.author) }, 'Send playtest feedback')];
-    const credit = h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, h('strong', {}, e.title), ` by ${e.author || 'unknown'}. `, e.playtested ? 'Playtested. ' : 'Needs playtesting: your feedback helps. ', e.license || 'Shared for free, personal use.'),
-      e.artCredit ? h('p', { class: 'small muted', style: 'margin:6px 0 0' }, 'Art: ' + e.artCredit) : null);
+    const who = e.designerUrl ? h('a', { href: e.designerUrl, target: '_blank', rel: 'noopener' }, e.author || 'unknown') : (e.author || 'unknown');
+    const credit = h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, h('strong', {}, e.title), ' by ', who, '. ', e.playtested ? 'Playtested. ' : 'Needs playtesting: your feedback helps. ', e.license || 'Shared for free, personal use.'),
+      e.sourceUrl ? h('p', { class: 'small', style: 'margin:6px 0 0' }, h('a', { href: e.sourceUrl, target: '_blank', rel: 'noopener' }, 'Original release')) : null,
+      e.artCredit ? h('p', { class: 'small muted', style: 'margin:6px 0 0' }, 'Art: ' + e.artCredit) : null,
+      e.supportUrl ? h('p', { style: 'margin:10px 0 0' }, h('a', { class: 'btn small', href: e.supportUrl, target: '_blank', rel: 'noopener' }, `Support ${(e.author || 'the designer').split(' (')[0]}: buy them a coffee`)) : null);
     if (o.adventure) view.append(credit, readerView(o.adventure, cards, actions));
     else {
       const g = h('div', { class: 'gallery' }); cards.forEach(c => { const im = h('img', { alt: c.name, onclick: () => zoomCard(c) }); g.appendChild(im); thumb(c, 'front', 110).then(u => { im.src = u; }); });
