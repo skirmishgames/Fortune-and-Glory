@@ -675,6 +675,31 @@
     show();
   };
 
+  /* FAQ */
+  V.faq = (params) => {
+    tab('faq');
+    const q = h('input', { type: 'search', placeholder: 'Search questions, e.g. exert, temple, print', 'aria-label': 'Search the FAQ' });
+    const list = h('div'); const count = h('p', { class: 'small muted' });
+    const nav = h('nav', { class: 'guide-nav' }, ...FG.FAQ.map(g => h('a', { class: 'btn alt small', href: '#/faq', onclick: (e) => { e.preventDefault(); const el = document.getElementById('faq-' + g.id); if (el) el.scrollIntoView({ behavior: 'smooth' }); } }, g.title)));
+    const draw = () => {
+      const term = q.value.trim().toLowerCase(); list.innerHTML = ''; let n = 0;
+      FG.FAQ.forEach(g => {
+        const items = g.items.filter(it => !term || (it.q + ' ' + it.a).toLowerCase().includes(term)); if (!items.length) return; n += items.length;
+        list.appendChild(h('section', { class: 'panel faq-group', id: 'faq-' + g.id }, h('h2', {}, g.title),
+          ...items.map(it => { const d = h('details', { class: 'faq' }, h('summary', {}, it.q), h('div', { class: 'faq-a', html: `<p>${B.md(it.a)}</p>` })); if (term) d.open = true; return d; })));
+      });
+      count.textContent = term ? `${n} answer${n === 1 ? '' : 's'} found` : '';
+      if (!n) list.appendChild(h('div', { class: 'empty', html: `${svgIcon('treasure-map')}<p>Nothing found. Try another word, or email <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>` }));
+    };
+    q.oninput = draw;
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Frequently asked questions')),
+      h('p', {}, 'Rules questions that come up at the table, and how to get the most out of the workshop. Rules answers are summaries: when a card or the rulebook says otherwise, they win.'),
+      h('div', { class: 'toolbar' }, q), nav, count, list,
+      h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, 'More rules at a glance on the ', h('a', { href: '#/reference' }, 'Quick reference'), ' sheets. Card design help in the ', h('a', { href: '#/guide' }, 'Design guide'), '.')));
+    if (params.get('q')) { q.value = params.get('q'); }
+    draw();
+  };
+
   V.about = () => {
     tab('about');
     view.append(h('div', { class: 'panel parch reader' },
@@ -708,6 +733,7 @@
       else if (parts[0] === 'submit') await V.submit(params);
       else if (parts[0] === 'guide') await V.guide();
       else if (parts[0] === 'reference') await V.reference(params);
+      else if (parts[0] === 'faq') V.faq(params);
       else if (parts[0] === 'about') V.about();
       else V.home();
     } catch (e) { console.error(e); view.appendChild(h('p', {}, 'Something went wrong: ' + e.message)); }
