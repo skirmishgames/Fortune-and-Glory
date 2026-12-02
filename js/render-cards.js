@@ -605,16 +605,16 @@
   };
   const voFooter = (ctx, c, x, y) => { ctx.font = `400 22px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.textBaseline = 'alphabetic'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), x, y); };
   const voHeader = (ctx, c, title) => {
-    img(ctx, 'vo-trident-l', 126, 96, 141, 83); img(ctx, 'vo-trident-r', 930, 96, 141, 83);
-    voTitle(ctx, title, 600, 138, 640, 66, '#b0261a', '#1a0805');
+    img(ctx, 'vo-trident-l', 133, 93, 141, 83); img(ctx, 'vo-trident-r', 937, 93, 141, 83);
+    voTitle(ctx, title, 605, 135, 640, 66, '#b0261a', '#1a0805');
   };
   T.vileOrg = (ctx, c) => {
     img(ctx, 'vo-rules', 0, 0, 1200, 1800);
     art(ctx, c.art, 800, 300, 270, 480, c.icon || 'cowled', '#8f9a6a', R.hash(c.id));
-    voCoin(ctx, c, 135, 142, 64); voCoin(ctx, c, 1065, 142, 64);
-    voTitle(ctx, c.name, 600, 140, 780, 70, '#fffdf2', '#1a0d04');
-    ctx.save(); ctx.font = `700 46px ${OSW}`; ctx.textBaseline = 'middle'; ctx.fillStyle = '#16120c'; ctx.fillText('Henchmen:', 112, 252); const hw = ctx.measureText('Henchmen: ').width;
-    ctx.fillStyle = '#3d7a2e'; ctx.font = `700 42px ${OSW}`; const hn = c.henchmen || ''; const room = 720 - 112 - hw; const nw = ctx.measureText(hn).width; ctx.translate(112 + hw, 252); ctx.scale(nw > room ? room / nw : 1, 1); ctx.fillText(hn, 0, 0); ctx.restore();
+    voCoin(ctx, c, 142, 139, 64); voCoin(ctx, c, 1070, 139, 64);
+    voTitle(ctx, c.name, 606, 137, 780, 70, '#fffdf2', '#1a0d04');
+    ctx.save(); ctx.font = `700 46px ${OSW}`; ctx.textBaseline = 'middle'; ctx.fillStyle = '#16120c'; ctx.fillText('Henchmen:', 119, 247); const hw = ctx.measureText('Henchmen: ').width;
+    ctx.fillStyle = '#3d7a2e'; ctx.font = `700 42px ${OSW}`; const hn = c.henchmen || ''; const room = 726 - 119 - hw; const nw = ctx.measureText(hn).width; ctx.translate(119 + hw, 247); ctx.scale(nw > room ? room / nw : 1, 1); ctx.fillText(hn, 0, 0); ctx.restore();
     voFlow(ctx, voSections(c.sections, { dividers: true }), { x: 100, y: 440, w: 1000, h: 1290 }, { size: 46, narrow: [{ from: 0, to: 770, w: 690 }] });
     voFooter(ctx, c, 70, 1755);
   };
@@ -636,9 +636,9 @@
   };
   T.vileZeppelin = (ctx, c, side) => {
     const s = side === 'back' ? Object.assign({ id: c.id, emblem: c.emblem, emblemImg: c.emblemImg }, c.back || {}) : c;
-    art(ctx, s.art, 29, 156, 746, 772, s.icon || 'zeppelin', '#7d93a8', R.hash(c.id + side));
+    art(ctx, s.art, 42, 155, 748, 781, s.icon || 'zeppelin', '#7d93a8', R.hash(c.id + side));
     img(ctx, 'vo-zeppelin', 0, 0, 1800, 1200);
-    voCoin(ctx, c, 122, 128, 82);
+    voCoin(ctx, c, 135, 127, 82);
     if (s.label) voTitle(ctx, s.label, 330, 80, 330, 62, '#fffdf2', '#1a0d04');
     voTitle(ctx, s.name, 500, s.label ? 172 : 140, 560, 104, '#fffdf2', '#1a0d04');
     if (s.flavour) { const L = layout(ctx, s.flavour, 700, 32, { italic: true, lh: 1.1 }); drawText(ctx, L, 62, 1130 - L.h, 700, { align: 'center', color: '#fbf3df' }); }
@@ -650,7 +650,7 @@
   T.vileBack = (ctx, c, wide) => {
     if (wide) { ctx.save(); ctx.translate(1800, 0); ctx.rotate(Math.PI / 2); }
     img(ctx, 'vo-back', 0, 0, 1200, 1800);
-    const cx = 642, cy = 1016, r = 372;
+    const cx = 596, cy = 1020, r = 350;
     const g = ctx.createRadialGradient(cx - 90, cy - 110, 30, cx, cy, r); g.addColorStop(0, '#fff1a0'); g.addColorStop(0.45, '#f2c533'); g.addColorStop(1, '#b77a0c');
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
     emblemIn(ctx, c, cx, cy, r * 0.78, '#8e1a12');
