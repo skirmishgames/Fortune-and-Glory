@@ -10,6 +10,7 @@ Live at [fang.skirmishgames.app](https://fang.skirmishgames.app).
 - **Your own pictures** on every card, with zoom and framing, plus custom back pictures per card or per deck.
 - **Adventure builder**: story, setup steps, special rules, dice tables, victory and defeat, and the new cards it uses. Reads well on a phone and prints as a booklet.
 - **Print-ready PDFs** at actual size, Letter or A4, with shared-edge crop marks and mirrored backs for double-sided printing.
+- **Quick reference sheets** for fighting, the adventure phase, temples and the villain phase, readable online and printable as PDFs.
 - **Design guide** with exact pass odds for tests (including the roll-again rule) and Glory suggestions.
 - **Fan-made section** with adventures and cards from other fans, credited to their designers, and a **Submit** page that packs your work into one file to email in.
 

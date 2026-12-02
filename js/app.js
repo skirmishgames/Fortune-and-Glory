@@ -242,6 +242,7 @@
         tile('#/cards', 'skull-crossed-bones', 'Card maker', '14 card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.'),
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
+        tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples and the villain phase as printable sheets.'),
         tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.')),
       h('section', { class: 'panel parch' }, h('h2', {}, 'Your workshop'),
         h('p', {}, `You have ${A.cards.length} card design${A.cards.length === 1 ? '' : 's'} and ${A.adventures.length} adventure${A.adventures.length === 1 ? '' : 's'}. Everything is saved in this browser on this device. Download a backup now and then, and use it to move your work to another device.`),
@@ -650,6 +651,30 @@
     calc();
   };
 
+  /* quick reference sheets */
+  V.reference = async (params) => {
+    tab('reference'); await R.fontsReady();
+    const sheets = FG.ref.SHEETS; let cur = params.get('s') && sheets.find(x => x.id === params.get('s')) ? params.get('s') : sheets[0].id;
+    const wrapEl = h('div', { class: 'ref-wrap' });
+    const tabs = h('div', { class: 'side-tabs', role: 'tablist' });
+    const paper = h('select', { 'aria-label': 'Paper' }, ...Object.entries(B.PAPER).map(([k, v]) => h('option', { value: k, selected: A.paper === k }, v.label)));
+    const busy = (btn, fn) => async () => { const t = btn.textContent; btn.disabled = true; btn.textContent = 'Making PDF...'; try { await fn(); toast('PDF ready'); } catch (e) { console.error(e); toast('Could not make the PDF'); } btn.disabled = false; btn.textContent = t; };
+    const one = h('button', { class: 'btn', type: 'button' }, 'PDF of this sheet');
+    const all = h('button', { class: 'btn alt', type: 'button' }, 'PDF of all sheets');
+    one.onclick = busy(one, async () => { const d = await FG.ref.pdf([cur], paper.value); d.save(`fortune-and-glory-${cur}-reference.pdf`); });
+    all.onclick = busy(all, async () => { const d = await FG.ref.pdf(sheets.map(x => x.id), paper.value); d.save('fortune-and-glory-quick-reference.pdf'); });
+    const show = () => {
+      tabs.innerHTML = '';
+      sheets.forEach(x => tabs.appendChild(h('button', { type: 'button', role: 'tab', 'aria-selected': x.id === cur ? 'true' : 'false', class: x.id === cur ? 'on' : '', onclick: () => { cur = x.id; history.replaceState(null, '', '#/reference?s=' + cur); show(); } }, x.title)));
+      const sv = FG.ref.svg(cur); wrapEl.innerHTML = `<div class="ref-sheet${sv.w > sv.h ? ' land' : ''}">${sv.svg}</div>`;
+    };
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Quick reference')),
+      h('p', {}, 'Rules at a glance for the table. Pick a sheet to read it here, or print them all for your game box.'),
+      tabs, h('div', { class: 'row', style: 'margin:4px 0 12px' }, one, all, h('label', { class: 'row small' }, 'Paper', paper)), wrapEl,
+      h('p', { class: 'hint', style: 'margin-top:10px' }, 'Summaries written for this site from the rules. When a card or the rulebook says otherwise, the rulebook wins.'));
+    show();
+  };
+
   V.about = () => {
     tab('about');
     view.append(h('div', { class: 'panel parch reader' },
@@ -682,6 +707,7 @@
       else if (parts[0] === 'community') await V.community();
       else if (parts[0] === 'submit') await V.submit(params);
       else if (parts[0] === 'guide') await V.guide();
+      else if (parts[0] === 'reference') await V.reference(params);
       else if (parts[0] === 'about') V.about();
       else V.home();
     } catch (e) { console.error(e); view.appendChild(h('p', {}, 'Something went wrong: ' + e.message)); }

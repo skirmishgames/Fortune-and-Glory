@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: vp, acceptDownloads: true });
     pg.on('pageerror', e => errors.push(String(e))); pg.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await pg.goto(url); await pg.waitForFunction('window.FG_READY === true', null, { timeout: 30000 });
-    for (const h of ['#/', '#/cards', '#/adventures', '#/community', '#/submit', '#/guide', '#/about']) {
+    for (const h of ['#/', '#/cards', '#/adventures', '#/community', '#/submit', '#/reference', '#/guide', '#/about']) {
       await pg.evaluate(x => { location.hash = x; }, h); await pg.waitForTimeout(700);
       const txt = await pg.textContent('#view'); if (/Something went wrong/.test(txt)) errors.push('View failed: ' + h);
     }
@@ -20,6 +20,8 @@ const { chromium } = require('playwright');
     if (pdf < 10000) errors.push('Card PDF too small');
     const bk = await pg.evaluate(async () => { const a = FG.app.adventures[0]; const doc = await FG.print.booklet(a, FG.app.cards.filter(c => a.cardIds.includes(c.id)), { dpi: 80 }); return doc.getNumberOfPages(); });
     if (bk < 2) errors.push('Booklet has too few pages');
+    const ref = await pg.evaluate(async () => { const d = await FG.ref.pdf(FG.ref.SHEETS.map(x => x.id)); return d.getNumberOfPages(); });
+    if (ref !== 4) errors.push('Quick reference PDF should have 4 pages');
     await pg.close();
   }
   await b.close();
