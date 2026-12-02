@@ -14,7 +14,7 @@
 
   /* ---------- assets ---------- */
   const NAMES = ['back-event', 'back-villainEvent', 'back-city', 'back-gear', 'back-ally', 'back-enemy', 'back-villain', 'back-common', 'back-artifact',
-    'back-adventure', 'front-danger', 'front-cliff', 'front-villain', 'title-brass', 'banner-steel', 'corners', 'remains', 'parch-tan', 'parch-white',
+    'back-adventure', 'back-mission', 'front-danger', 'front-cliff', 'front-villain', 'title-brass', 'banner-steel', 'corners', 'remains', 'parch-tan', 'parch-white',
     'parch-pale', 'plank', 'coin', 'crate', 'hero-bg', 'world', 'divider', 'artifact-frame', 'adventure-frame', 'adv-rules', 'icon-relic', 'icon-armor',
     'icon-weapon', 'icon-temple', 'icon-myth', 'icon-fate', 'icon-magik', 'icon-death'];
   const A = R.asset = {};
@@ -525,7 +525,7 @@
   };
 
   /* ---------- backs ---------- */
-  const BACK_IMG = { event: 'back-event', villainEvent: 'back-villainEvent', city: 'back-city', enemy: 'back-enemy', villain: 'back-villain', gear: 'back-gear', ally: 'back-ally', common: 'back-common', artifact: 'back-artifact', adventure: 'back-adventure' };
+  const BACK_IMG = { event: 'back-event', villainEvent: 'back-villainEvent', city: 'back-city', enemy: 'back-enemy', villain: 'back-villain', gear: 'back-gear', ally: 'back-ally', common: 'back-common', artifact: 'back-artifact', adventure: 'back-adventure', mission: 'back-mission' };
 
   /* ---------- override draw ---------- */
   const SCALE = { poker: 750 / 63.5, wide: 1050 / 88.9, hero: 1800 / 203.2 };
@@ -536,7 +536,7 @@
       const custom = card.backImg || R.customBacks[t.deck];
       const im = custom && R.img(custom);
       if (im) { ctx.setTransform(s, 0, 0, s, 0, 0); const k = Math.max(sz.w / im.naturalWidth, sz.h / im.naturalHeight); ctx.drawImage(im, (sz.w - im.naturalWidth * k) / 2, (sz.h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
-      else if (BACK_IMG[t.deck] && A[BACK_IMG[t.deck]] && !(card.type === 'enemy' && card.deckName && card.deckName !== 'Enemies') && !TINT[t.deck]) {
+      else if (BACK_IMG[t.deck] && A[BACK_IMG[t.deck]] && !(card.type === 'enemy' && card.deckName && card.deckName !== 'Enemies') && (!TINT[t.deck] || t.deck === 'mission')) {
         const px = size === 'poker' ? [750, 1050] : [1050, 750]; ctx.setTransform(s * sz.w / px[0], 0, 0, s * sz.h / px[1], 0, 0); img(ctx, BACK_IMG[t.deck], 0, 0, px[0], px[1]);
       } else { ctx.setTransform(s, 0, 0, s, 0, 0); R.back(ctx, t.deck, R.backLabel(card) || 'Cards', card.set, sz.w, sz.h); }
     } else {
