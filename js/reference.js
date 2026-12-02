@@ -141,10 +141,10 @@
     };
     const bw = 249, bh = 204, gx = 36, gy = 646;
     s += box(gx, gy, bw, bh, 'Escape', 'green', 'Instead of fighting, take the enemy\'s **escape test**.\n**Pass:** discard the enemy, no Glory, carry on with your turn. A figure on the board stays and you move to an adjacent space.\n**Fail:** the enemy rolls, you do not. Try again next round.', 'running-ninja' in FG.ICONS ? 'running-ninja' : 'compass');
-    s += box(gx + bw + 14, gy, bw, bh, 'Fighting a villain', 'red', 'Only **one fight round**. The villain rolls its **COMBAT**.\nGain **1 Glory per hit** you do.\nYou **cannot escape**. At wounds equal its Wounds the villain is KO\'d and leaves the board.\n**Bodyguards:** +1 Combat and +1 Wounds each, and they take hits first.', 'cowled');
+    s += box(gx + bw + 14, gy, bw, bh, 'Fighting a villain', 'red', 'Only **one fight round**. The villain rolls its **COMBAT**.\nGain **1 Glory per hit** you do.\nYou **cannot escape**. At wounds equal to its Health the villain is KO\'d and leaves the board.\n**Bodyguards:** +1 Combat and +1 Health each. The first wounds past Defense remove them.', 'cowled');
     s += box(gx + 2 * (bw + 14), gy, bw, bh, 'Sneak test', 'dark', 'Pressing on past a villain at an adventure? First pick a number **1 to 6** and roll the villain\'s **SEARCH** dice.\nNo die shows it: carry on.\nEach die that does: **one fight round** against the villain.', 'spy');
     s += box(gx, gy + bh + 14, bw, bh, 'Exert', 'brass', 'On **cliffhanger** and **escape** tests only: take **1 wound** to roll **1 extra die**.\nExert as often as you like, one at a time, but you **cannot KO yourself**.\nThe extra dice last for that roll only.', 'fist');
-    s += box(gx + bw + 14, gy + bh + 14, bw, bh, 'Knocked out', 'red', 'Lay your hero down in your **starting city**. Lose any danger markers.\nRoll a die: discard that many in any mix of **Gear, Allies, Glory and Fortune**.\nRoll for each artifact: **1 to 3** it is lost.\nBack up, fully healed, in the **End phase**.', 'skull-crossed-bones');
+    s += box(gx + bw + 14, gy + bh + 14, bw, bh, 'Knocked out', 'red', 'Lay your hero down in your **starting city**. Lose any danger markers.\nRoll a die: discard that many in any mix of **Gear, Allies, Glory and Fortune**.\nRoll for each artifact: **1 to 3** it is lost.\nCo-op: never lose Fortune this way.\nBack up, fully healed, in the **End phase**.', 'skull-crossed-bones');
     s += box(gx + 2 * (bw + 14), gy + bh + 14, bw, bh, 'Henchmen and escorts', 'steel', '**Henchman figure** in your space: your move ends and you fight it at once.\n**Escorted:** draw another enemy card and add them together until a normal enemy turns up.\nCards that cannot be used during a round can be used between rounds.', 'crossed-swords');
     return { w: W, h: H, svg: s };
   };
@@ -175,7 +175,7 @@
     // visit the city
     s += panel(40, 514, 280, 296, { fill: '#f4e6c3' });
     s += banner(54, 524, 252, 'Visit the city', 'brass', 17);
-    const vis = [['two-coins', 'Sell artifacts', 'Gain their Fortune. Temple treasure is 3. **+1 Fortune** in a Major City.'],
+    const vis = [['two-coins', 'Sell artifacts', 'Artifacts: their Fortune. Temple treasure: 3. Each **+1 Fortune** in a Major City.'],
       ['hand-bandage' in FG.ICONS ? 'hand-bandage' : 'old-lantern', 'Heal', '**1 Glory** per wound.'],
       ['knapsack', 'Buy Gear and Allies', '**5 Glory** each. Carry up to **3 Gear** and **3 Allies**.'],
       ['scroll-unfurled', 'Buy Common Items', 'At the price on the card. They return to the stack when discarded.']];
@@ -198,7 +198,7 @@
     // dangers and cliffhangers box
     s += panel(342, 520, 236, 290, { fill: '#efe0bb' });
     s += banner(354, 530, 212, 'Dangers & cliffhangers', 'brass', 15) + icon('skull-crossed-bones', 520, 752, 44, 'rgba(90,52,16,.22)');
-    s += textBlock(358, 572, 206, '**Or** between tests: pick one. **And:** pass them all.\n**Fight** option: the danger is beaten if you defeat or escape the enemy. Take the enemy\'s Glory.\nNever look at the cliffhanger side until you fail.\n**On a cliffhanger** you cannot move away (still roll for a free Event on a 1). Next turn resolve it first.\nLeave or get KO\'d: lose your danger markers.', { size: 12.2, lh: 1.22 }).svg;
+    s += textBlock(358, 572, 206, '**Or** between tests: pick one. **And:** pass them all.\n**Fight** option: the danger is beaten if you defeat or escape the enemy. Defeat it: take the enemy\'s Glory. Escape: no Glory.\nNever look at the cliffhanger side until you fail.\n**On a cliffhanger** you cannot move away (still roll for a free Event on a 1). Next turn resolve it first.\nLeave or get KO\'d: lose your danger markers.', { size: 12.2, lh: 1.22 }).svg;
 
     /* artifact column */
     const X = 735, SX = 975;
@@ -217,7 +217,7 @@
     s += line([[X + 75, 484], [SX - 88, 484]]) + tag(SX - 112, 470, 'NO', false);
     s += node(SX, 498, 170, 82, 'Flip the card. Your turn ends. At a temple, roll for collapse.', 'bad', { title: 'CLIFFHANGER!', size: 11.6 });
     s += line([[X, 503], [X, 530]]) + tag(X - 22, 516, 'YES', true);
-    s += node(X, 550, 230, 40, 'Take **1 danger marker**. Temple: take 1 Fortune.', 'step', { size: 12.5 });
+    s += node(X, 550, 230, 40, 'Take **1 danger marker**. Temple: 1 Fortune instead.', 'step', { size: 12.5 });
     s += line([[X, 570], [X, 592]]);
     s += node(X, 614, 262, 48, 'Markers equal the danger value? (Temple: last Fortune taken?)', 'ask', { size: 12.6 });
     s += line([[X + 125, 614], [SX - 88, 614]]) + tag(SX - 110, 600, 'YES', true);
@@ -251,7 +251,7 @@
     s += textBlock(456, 334, 340, 'Use any outpost ability on the tactics chart. **Nazis only:** the War Zeppelin follows its record sheet.', { size: 12.8 }).svg;
     s += numDisc(70, 420, 3) + label(96, 414, 'EACH VILLAIN TAKES ONE ACTION, LEFT TO RIGHT', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
     // state cycle
-    const st = [['KO\'d', 'Flip the villain card face up. Now **Delayed**.', 'bad', 'skull-crossed-bones'], ['Delayed', 'Stand the figure up. Now **Ready**.', 'step', 'hourglass'], ['Ready', 'Deploy to the artifact with the **highest Fortune** and no villain.', 'good', 'eagle-emblem'], ['Deployed', 'At an adventure: **search** for the artifact.', 'end', 'cowled']];
+    const st = [['KO\'d', 'Flip the villain card face up. Now **Delayed**.', 'bad', 'skull-crossed-bones'], ['Delayed', 'Stand the figure up. Now **Ready**.', 'step', 'hourglass'], ['Ready', 'Deploy to the artifact with no villain and the highest **printed Fortune**. Tie: lowest danger.', 'good', 'eagle-emblem'], ['Deployed', 'At an adventure: **search** for the artifact.', 'end', 'cowled']];
     const cx = [140, 320, 500, 680];
     st.forEach(([t, d, k, ic], i) => {
       s += node(cx[i], 530, 160, 160, '', k);
@@ -265,7 +265,7 @@
     // villains adventure
     s += panel(36, 682, 470, 380);
     s += banner(50, 692, 442, 'Villains adventure', 'dark', 16);
-    s += textBlock(60, 734, 420, 'Roll dice equal to the villain\'s **SEARCH**, minus **1 die for each hero** in its space.', { size: 13.5 }).svg;
+    s += textBlock(60, 734, 420, 'Roll dice equal to the villain\'s **SEARCH**, minus **1 die for each hero** in its space (not a Nazi villain with bodyguards).', { size: 13.5 }).svg;
     s += die(66, 768, 34, 6, true) + die(104, 768, 34, 4, true) + label(150, 785, 'Each 4, 5, 6: 1 danger marker', { anchor: 'start', size: 13.5, color: '#3f7a1c' });
     s += die(66, 812, 34, 1, false) + label(150, 829, 'Each 1: the villain takes 1 wound (ignores Defense)', { anchor: 'start', size: 13.5, color: RED });
     s += textBlock(60, 862, 430, 'Markers equal the danger value: the villain **takes the artifact** (special adventure text is ignored).\n**Temple:** each success also takes 1 Fortune. Any 1s: roll dice equal to the danger value, each 1 or 2 adds a collapse marker.\n**Deep jungle:** villains explore like heroes. A villain does not block movement and there is only 1 per space.', { size: 12.6, lh: 1.24 }).svg;
@@ -293,7 +293,7 @@
     s += banner(52, 304, 300, 'Adventuring at a temple', 'dark', 15);
     s += node(150, 392, 200, 56, 'Draw a **DANGER** card and take its tests', 'step', { size: 13.5 });
     s += line([[250, 392], [322, 392]]) + tag(286, 376, 'PASS', true);
-    s += node(440, 392, 230, 80, 'Take **1 Fortune** from the temple card and a danger marker.', 'good', { title: 'TREASURE!', size: 12.6 });
+    s += node(440, 392, 230, 80, 'Take **1 Fortune** from the temple card.', 'good', { title: 'TREASURE!', size: 12.6 });
     s += line([[555, 392], [612, 392]]);
     s += node(705, 392, 180, 50, 'Last Fortune taken?', 'ask', { size: 14 });
     s += line([[705, 417], [705, 470]]) + tag(724, 444, 'YES', true);
@@ -312,7 +312,7 @@
     // collapse
     s += panel(36, 692, 470, 370, { fill: '#f1dcd2' });
     s += banner(50, 702, 442, 'Collapse!', 'red', 18) + icon('castle-ruins', 420, 976, 70, 'rgba(110,30,10,.2)');
-    const col = [['Discard', 'any Fortune still on the temple card.'], ['Remove', 'the temple figure from the board.'], ['Escape', 'Every hero there takes the **escape test** in the lower right of the temple artifact card. You may **exert**. Fail: **KO\'d**.'], ['Villains', 'A villain there takes **D6 hits** with no escape test, leaves the board and goes back to base **Delayed**.']];
+    const col = [['Discard', 'any Fortune still on the temple card.'], ['Remove', 'the temple figure from the board.'], ['Escape', 'Every hero there takes the **escape test** in the lower right of the temple artifact card. You may **exert**. Fail: **KO\'d**.'], ['Villains', 'A villain there takes **D6 hits** with no escape test, leaves the board and goes back to base **Delayed**, or **KO\'d** if the hits KO it.']];
     let cy = 750;
     col.forEach(([t, d], i) => { s += numDisc(66, cy + 12, i + 1, 15); s += label(92, cy + 10, t.toUpperCase(), { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 }); const tb = textBlock(92, cy + 22, 390, d, { size: 13.4 }); s += tb.svg; cy += tb.h + 44; });
     // villains at temples + tips
