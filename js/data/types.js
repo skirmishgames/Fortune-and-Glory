@@ -1,0 +1,361 @@
+/* Card types, fields and shared game vocabulary for the workshop. */
+window.FG = window.FG || {};
+
+FG.SKILLS = {
+  combat: { label: 'Combat', color: '#b3261e', dark: '#6e130e' },
+  agility: { label: 'Agility', color: '#d79b16', dark: '#7a5406' },
+  cunning: { label: 'Cunning', color: '#3f8a35', dark: '#1d4a17' },
+  lore: { label: 'Lore', color: '#2e68a8', dark: '#173a63' }
+};
+
+FG.TEST_SKILLS = [
+  ['combat', 'Combat'], ['agility', 'Agility'], ['cunning', 'Cunning'], ['lore', 'Lore'],
+  ['sneak', 'Sneak (Search dice)'], ['custom', 'Custom label']
+];
+
+FG.SIZES = {
+  poker: { w: 63.5, h: 88.9, label: 'Standard card (63.5 x 88.9 mm)' },
+  wide: { w: 88.9, h: 63.5, label: 'Landscape card (88.9 x 63.5 mm)' },
+  hero: { w: 203.2, h: 135.5, label: 'Hero sheet (203 x 135 mm)' }
+};
+
+/* Deck colours. Each deck gets its own frame so cards sort at a glance. */
+FG.DECKS = {
+  danger: { label: 'Danger', frame: '#8a6a2e', frame2: '#5b4317', back: null },
+  cliffhanger: { label: 'Cliffhanger', frame: '#b5531f', frame2: '#6f2a0b' },
+  event: { label: 'Event', frame: '#6f767c', frame2: '#3a3f44', back: 'Event' },
+  villainEvent: { label: 'Villain Event', frame: '#8e2420', frame2: '#4d0f0c', back: 'Villain Event' },
+  city: { label: 'City', frame: '#a2482c', frame2: '#5c2312', back: 'City' },
+  enemy: { label: 'Enemies', frame: '#3f5d2b', frame2: '#1f3214', back: 'Enemies' },
+  villain: { label: 'Villains', frame: '#2f4a33', frame2: '#14251a', back: 'Villains' },
+  gear: { label: 'Gear', frame: '#4f7d3a', frame2: '#284519', back: 'Gear' },
+  ally: { label: 'Allies', frame: '#8f4a2a', frame2: '#4c2210', back: 'Allies' },
+  common: { label: 'Common Items', frame: '#7a6440', frame2: '#463619', back: 'Common Items' },
+  mission: { label: 'Personal Missions', frame: '#5e4a78', frame2: '#2f2240', back: 'Personal Missions' },
+  location: { label: 'Locations', frame: '#2f6a74', frame2: '#123a40', back: 'Locations' },
+  artifact: { label: 'Artifact', frame: '#9a7a2a', frame2: '#5a4310', back: 'Artifact' },
+  adventure: { label: 'Adventure', frame: '#6b6457', frame2: '#37332b', back: 'Adventure' },
+  hero: { label: 'Hero', frame: '#24382b', frame2: '#101b14', back: null }
+};
+
+FG.EMBLEMS = ['skull-crossed-bones', 'eagle-emblem', 'evil-hand', 'dragon-head', 'fist', 'all-seeing-eye',
+  'cowled', 'ninja-head', 'spy', 'pirate-flag', 'pentacle', 'crown', 'wolf-head', 'raven', 'dagger-rose', 'tentacle-strike'];
+
+FG.TERRAIN = ['jungle', 'desert', 'mountain-climbing', 'waves', 'iceberg', 'cave-entrance', 'castle-ruins',
+  'egyptian-temple', 'mayan-pyramid', 'great-pyramid', 'island', 'modern-city', 'sinking-ship', 'moai', 'totem-mask'];
+
+FG.ART_ICONS = Object.keys(FG.ICONS || {}).sort();
+
+FG.CITIES = ['Athens', 'Berlin', 'Bombay', 'Buenos Aires', 'Cairo', 'Calcutta', 'Cape Town', 'Casablanca', 'Chicago',
+  'Constantinople', 'Hong Kong', 'Istanbul', 'Lima', 'London', 'Los Angeles', 'Mexico City', 'Moscow', 'New York',
+  'Paris', 'Peking', 'Rio de Janeiro', 'Rome', 'San Francisco', 'Shanghai', 'Singapore', 'Sydney', 'Tokyo', 'Vienna'];
+
+FG.KEYWORDS = ['Ancient', 'Animal', 'Assassin', 'Chase', 'Climbing', 'Cultist', 'Desert', 'Driving', 'Fight',
+  'Fire', 'Flying', 'Ice', 'Jungle', 'Magic', 'Mob', 'Mystery', 'Myth', 'Native', 'Nazi', 'Occult', 'Puzzle',
+  'Sea', 'Social', 'Spider', 'Strange', 'Swimming', 'Trap', 'Underground', 'Undead', 'Water', 'Weather'];
+
+/* Field kinds: text, area, num, select, check, keywords, tests, fight, abilities, bonuses, art, icon, icons, head */
+const common = (deck) => [
+  { k: 'name', label: 'Title', kind: 'text' },
+  { k: 'art', label: 'Art', kind: 'art' },
+  { k: 'icon', label: 'Placeholder icon (used when there is no art)', kind: 'icon' }
+];
+const tail = [
+  { kind: 'head', label: 'Credits and printing' },
+  { k: 'set', label: 'Set name (printed small on the card)', kind: 'text' },
+  { k: 'setIcon', label: 'Set symbol (bottom corner)', kind: 'icon' },
+  { k: 'backImg', label: 'Custom back picture for this card (optional, replaces the deck back)', kind: 'back' },
+  { k: 'author', label: 'Designer', kind: 'text' },
+  { k: 'copies', label: 'Copies to print', kind: 'num', min: 0, max: 20 }
+];
+
+FG.TYPES = {
+  danger: {
+    label: 'Danger / Cliffhanger', size: 'poker', deck: 'danger', twoSided: true,
+    blurb: 'Two-sided. The danger is drawn during an adventure; if the hero fails, the card flips to its cliffhanger.',
+    defaults: { name: 'Rope Bridge', keywords: 'Danger, Climbing', glory: 3, icon: 'mountain-climbing',
+      flavour: 'The bridge sways over a drop you cannot see the bottom of.',
+      tests: [{ skill: 'agility', target: 5, succ: 2 }], testJoin: 'or', fight: { mode: 'none' },
+      back: { name: 'The Ropes Snap', keywords: 'Cliffhanger, Climbing', glory: 3, icon: 'skull-crossed-bones',
+        flavour: 'You dangle by one hand as the planks tumble away below.',
+        tests: [{ skill: 'agility', target: 4, succ: 3 }], testJoin: 'or', fight: { mode: 'none' } } },
+    fields: [
+      { kind: 'head', label: 'Danger side' },
+      ...common(),
+      { k: 'keywords', label: 'Keywords (first one is usually Danger)', kind: 'keywords' },
+      { k: 'glory', label: 'Glory', kind: 'num', min: 0, max: 9 },
+      { k: 'flavour', label: 'Flavour text', kind: 'area' },
+      { k: 'tests', label: 'Tests', kind: 'tests' },
+      { k: 'testJoin', label: 'Between tests', kind: 'select', opts: [['or', 'or (hero chooses)'], ['and', 'and (pass all)']] },
+      { k: 'fight', label: 'Fight option', kind: 'fight' },
+      { k: 'text', label: 'Extra rules text', kind: 'area' },
+      { kind: 'head', label: 'Cliffhanger side' },
+      { k: 'back.name', label: 'Title', kind: 'text' },
+      { k: 'back.art', label: 'Art', kind: 'art' },
+      { k: 'back.icon', label: 'Placeholder icon', kind: 'icon' },
+      { k: 'back.keywords', label: 'Keywords (first one is usually Cliffhanger)', kind: 'keywords' },
+      { k: 'back.glory', label: 'Glory', kind: 'num', min: 0, max: 9 },
+      { k: 'back.flavour', label: 'Flavour text', kind: 'area' },
+      { k: 'back.tests', label: 'Tests', kind: 'tests' },
+      { k: 'back.testJoin', label: 'Between tests', kind: 'select', opts: [['or', 'or'], ['and', 'and']] },
+      { k: 'back.fight', label: 'Fight option', kind: 'fight' },
+      { k: 'back.text', label: 'Extra rules text', kind: 'area' },
+      ...tail
+    ]
+  },
+  artifact: {
+    label: 'Artifact', size: 'wide', deck: 'artifact',
+    blurb: 'The treasure itself. Paired with an adventure card when placed on the board.',
+    defaults: { name: 'The Jade Idol', fortune: '6', icon: 'gold-scarab', marks: ['relic'], temple: false,
+      templeFortune: 6, escape: { skill: 'agility', target: 5, succ: 2 }, text: '' },
+    fields: [
+      ...common(),
+      { k: 'fortune', label: 'Fortune value (number, or text like +2)', kind: 'text' },
+      { k: 'marks', label: 'Artifact icons', kind: 'flags', opts: [['relic', 'Relic'], ['armor', 'Armor'], ['weapon', 'Weapon'], ['temple', 'Temple']] },
+      { k: 'temple', label: 'Temple artifact (adds the Temple icon, coins and an escape test)', kind: 'check' },
+      { k: 'templeFortune', label: 'Fortune coins on the temple', kind: 'num', min: 0, max: 20, show: 'temple' },
+      { k: 'escape', label: 'Escape test when the temple collapses', kind: 'test', show: 'temple' },
+      { k: 'text', label: 'Rules text (optional, shown on a strip over the picture)', kind: 'area' },
+      ...tail
+    ]
+  },
+  adventure: {
+    label: 'Adventure', size: 'wide', deck: 'adventure',
+    blurb: 'Where and how the artifact is hidden. Sets the number of dangers to overcome.',
+    defaults: { name: 'of the Sunken Monastery', danger: 4, icon: 'ancient-ruins', marks: ['myth'],
+      flavour: 'Monks fled this place three hundred years ago and swore never to speak of why.',
+      text: '**Special Adventure Rules** \u2013 Heroes with the Climbing keyword gain +1 Adventure Dice on tests here.' },
+    fields: [
+      { k: 'name', label: 'Title (reads after the artifact name, e.g. "of the Lost Temple")', kind: 'text' },
+      { k: 'art', label: 'Background picture (optional; official adventure cards have none)', kind: 'art' },
+      { k: 'danger', label: 'Danger value', kind: 'num', min: 1, max: 9 },
+      { k: 'marks', label: 'Adventure icons', kind: 'flags', opts: [['myth', 'Myth'], ['fate', 'Fate'], ['magik', 'Magik'], ['death', 'Death']] },
+      { k: 'flavour', label: 'Colour text', kind: 'area' },
+      { k: 'text', label: 'Special adventure rules', kind: 'area' },
+      ...tail
+    ]
+  },
+  event: {
+    label: 'Event', size: 'poker', deck: 'event',
+    blurb: 'Held in hand and played at any time unless the card says otherwise.',
+    defaults: { name: 'Old Friend in Port', icon: 'scroll-unfurled', keywords: 'Event', playImmediately: false,
+      text: 'Play when you enter a port city. Draw an Allies card. That Ally has +1 Loyalty this game.',
+      flavour: '"I owe you one from Marrakesh, remember?"' },
+    fields: [
+      ...common(),
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'playImmediately', label: 'Play immediately', kind: 'check' },
+      { k: 'remains', label: 'Remains in play', kind: 'check' },
+      { k: 'shuffle', label: 'Shuffle icon (reshuffle discards when this card is discarded)', kind: 'check' },
+      { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'flavour', label: 'Quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  villainEvent: {
+    label: 'Villain Event', size: 'poker', deck: 'villainEvent',
+    blurb: 'Drawn during the villain phase. Moves the vile organisation forward.',
+    defaults: { name: 'The Long Arm of the Order', icon: 'evil-hand', keywords: 'Villain Event',
+      text: 'Draw a random Villain and place it at the Artifact closest to the Zeppelin.',
+      flavour: '"They are always one step ahead of us."' },
+    fields: [
+      ...common(),
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'playImmediately', label: 'Play immediately', kind: 'check' },
+      { k: 'remains', label: 'Remains in play', kind: 'check' },
+      { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'flavour', label: 'Quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  city: {
+    label: 'City', size: 'poker', deck: 'city',
+    blurb: 'Drawn when a hero visits a city. Can be an event, a secret, or a danger with its own cliffhanger.',
+    defaults: { name: 'Pickpocket in the Bazaar', icon: 'modern-city', keywords: 'City, Danger', secret: false, glory: 2,
+      tests: [{ skill: 'cunning', target: 5, succ: 1 }], testJoin: 'or', fight: { mode: 'none' },
+      text: 'If you fail, lose 2 Fortune instead of going to a cliffhanger.',
+      flavour: 'A small hand, a quick tug, and your wallet is gone.' },
+    fields: [
+      ...common(),
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'secret', label: 'Secret card (red ! icon, kept in hand)', kind: 'check' },
+      { k: 'glory', label: 'Glory (leave 0 to hide)', kind: 'num', min: 0, max: 9 },
+      { k: 'tests', label: 'Tests', kind: 'tests' },
+      { k: 'testJoin', label: 'Between tests', kind: 'select', opts: [['or', 'or'], ['and', 'and']] },
+      { k: 'fight', label: 'Fight option', kind: 'fight' },
+      { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  enemy: {
+    label: 'Enemy', size: 'poker', deck: 'enemy',
+    blurb: 'Fought until defeated or escaped. The first keyword is the enemy type.',
+    defaults: { name: 'Temple Guardian', icon: 'totem-mask', keywords: 'Native, Guardian', glory: 3, dice: 4, wounds: 3,
+      defense: 0, deckName: 'Enemies', emblem: '', escape: { skill: 'agility', target: 5, succ: 2 },
+      text: 'Gains +1 Fight Dice in Jungle spaces.' },
+    fields: [
+      ...common(),
+      { k: 'deckName', label: 'Deck (printed on the back)', kind: 'text' },
+      { k: 'emblem', label: 'Faction coin (top left, optional)', kind: 'icon', set: 'emblems', none: true },
+      { k: 'keywords', label: 'Keywords (first one is the type)', kind: 'keywords' },
+      { k: 'glory', label: 'Glory', kind: 'num', min: 0, max: 9 },
+      { k: 'dice', label: 'Fight dice', kind: 'num', min: 0, max: 12 },
+      { k: 'wounds', label: 'Wounds', kind: 'num', min: 1, max: 12 },
+      { k: 'defense', label: 'Defense', kind: 'num', min: 0, max: 5 },
+      { k: 'escorted', label: 'Escorted (draw another enemy and add together)', kind: 'check' },
+      { k: 'text', label: 'Special rules', kind: 'area' },
+      { k: 'escape', label: 'Escape test', kind: 'test' },
+      ...tail
+    ]
+  },
+  villain: {
+    label: 'Villain', size: 'poker', deck: 'villain',
+    blurb: 'A named enemy who races the heroes for artifacts and fights one round at a time.',
+    defaults: { name: 'Count Valdric', subtitle: 'The Collector', icon: 'cowled', emblem: 'all-seeing-eye',
+      keywords: 'Villain, Male, Occult', search: 4, combat: 4, wounds: 7, defense: 1,
+      abilities: [{ name: 'Private Museum', text: 'Gains +1 Search for each Artifact the Villains have.' },
+        { name: 'Hired Muscle', text: 'Always accompanied by 1 henchman (+1 Combat, +1 Wounds).' }] },
+    fields: [
+      ...common(),
+      { k: 'subtitle', label: 'Subtitle', kind: 'text' },
+      { k: 'emblem', label: 'Faction emblem', kind: 'icon', set: 'emblems' },
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'search', label: 'Search', kind: 'num', min: 0, max: 9 },
+      { k: 'combat', label: 'Combat', kind: 'num', min: 0, max: 9 },
+      { k: 'wounds', label: 'Wounds', kind: 'num', min: 1, max: 15 },
+      { k: 'defense', label: 'Defense', kind: 'num', min: 0, max: 5 },
+      { k: 'abilities', label: 'Abilities', kind: 'abilities' },
+      ...tail
+    ]
+  },
+  gear: {
+    label: 'Gear', size: 'poker', deck: 'gear',
+    blurb: 'Bought in cities for 5 Glory. A hero carries up to 3.',
+    defaults: { name: 'Trusty Bullwhip', icon: 'whip', keywords: 'Gear, Weapon', bonuses: [{ skill: 'agility', value: 1 }],
+      activate: true, text: 'Activate: Re-roll 1 Fight Die.', flavour: 'Never leave home without it.' },
+    fields: [
+      ...common(),
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'bonuses', label: 'Skill bonuses', kind: 'bonuses' },
+      { k: 'activate', label: 'Has an Activate ability', kind: 'check' },
+      { k: 'immobile', label: 'Immobile', kind: 'check' },
+      { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  ally: {
+    label: 'Ally', size: 'poker', deck: 'ally',
+    blurb: 'Recruited in cities for 5 Glory. Allies can desert on a failed loyalty test.',
+    defaults: { name: 'Professor Ines Vargas', icon: 'spell-book', keywords: 'Ally, Female, Scholar',
+      bonuses: [{ skill: 'lore', value: 2 }], loyalty: 3, text: 'Once per adventure, ignore the effects of one Trap test.',
+      flavour: '"Do not touch anything until I have read the inscription."' },
+    fields: [
+      ...common(),
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'bonuses', label: 'Skill bonuses', kind: 'bonuses' },
+      { k: 'loyalty', label: 'Loyalty', kind: 'num', min: 0, max: 6 },
+      { k: 'activate', label: 'Has an Activate ability', kind: 'check' },
+      { k: 'immobile', label: 'Immobile', kind: 'check' },
+      { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  common: {
+    label: 'Common Item', size: 'poker', deck: 'common',
+    blurb: 'Cheap, reusable stock from the city market. Returns to the stack when discarded.',
+    defaults: { name: 'Climbing Rope', icon: 'knapsack', keywords: 'Gear, Tool', cost: 2, currency: 'Glory',
+      bonuses: [], text: '+1 Adventure Dice on Climbing tests.' },
+    fields: [
+      ...common(),
+      { k: 'keywords', label: 'Keywords (first decides gear or ally limit)', kind: 'keywords' },
+      { k: 'cost', label: 'Cost', kind: 'num', min: 0, max: 20 },
+      { k: 'currency', label: 'Paid in', kind: 'select', opts: [['Glory', 'Glory'], ['Fortune', 'Fortune']] },
+      { k: 'bonuses', label: 'Skill bonuses', kind: 'bonuses' },
+      { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  mission: {
+    label: 'Personal Mission', size: 'poker', deck: 'mission',
+    blurb: 'A private side objective with a permanent reward.',
+    defaults: { name: 'Settle an Old Score', icon: 'revolver', objective: 'Defeat a Villain in a fight.',
+      reward: 'Gain +1 Combat for the rest of the game.', flavour: '"This time, there is nowhere to run."' },
+    fields: [
+      ...common(),
+      { k: 'objective', label: 'Objective', kind: 'area' },
+      { k: 'reward', label: 'Reward', kind: 'area' },
+      { k: 'flavour', label: 'Quote', kind: 'area' },
+      ...tail
+    ]
+  },
+  location: {
+    label: 'Location', size: 'poker', deck: 'location',
+    blurb: 'Points at a space on the board. Use it for new map spaces or scenario locations.',
+    defaults: { name: 'Tibet', icon: 'mountain-climbing', region: 'Asia', spaceType: 'Mountain', text: '' },
+    fields: [
+      ...common(),
+      { k: 'region', label: 'Region', kind: 'text' },
+      { k: 'spaceType', label: 'Space type', kind: 'text' },
+      { k: 'text', label: 'Notes', kind: 'area' },
+      ...tail
+    ]
+  },
+  hero: {
+    label: 'Hero sheet', size: 'hero', deck: 'hero',
+    blurb: 'A full hero character sheet with skills, wounds and abilities.',
+    defaults: { name: 'Evelyn Marsh', subtitle: 'Aviatrix', icon: 'biplane', startCity: 'London',
+      keywords: 'Female, British, Pilot', skills: { combat: 3, agility: 4, cunning: 3, lore: 2 }, wounds: 6, defense: 0,
+      abilities: [{ name: 'Barnstormer', text: 'Gains +2 Adventure Dice on Flying tests.' },
+        { name: 'Airfield Contacts', text: 'Flying to a Minor City costs 2 Fortune instead of 3.' },
+        { name: 'Daredevil', text: 'Once per turn, re-roll 1 die on a Cliffhanger test.' }],
+      quote: '"If it has wings, I can land it. Mostly."' },
+    fields: [
+      ...common(),
+      { k: 'subtitle', label: 'Subtitle', kind: 'text' },
+      { k: 'startCity', label: 'Starting city', kind: 'text', list: 'cities' },
+      { k: 'keywords', label: 'Keywords', kind: 'keywords' },
+      { k: 'skills.combat', label: 'Combat', kind: 'num', min: 0, max: 9 },
+      { k: 'skills.agility', label: 'Agility', kind: 'num', min: 0, max: 9 },
+      { k: 'skills.cunning', label: 'Cunning', kind: 'num', min: 0, max: 9 },
+      { k: 'skills.lore', label: 'Lore', kind: 'num', min: 0, max: 9 },
+      { k: 'wounds', label: 'Wounds (health)', kind: 'num', min: 1, max: 15 },
+      { k: 'defense', label: 'Defense', kind: 'num', min: 0, max: 5 },
+      { k: 'abilities', label: 'Abilities', kind: 'abilities' },
+      { k: 'quote', label: 'Quote', kind: 'area' },
+      ...tail
+    ]
+  }
+};
+
+FG.TYPE_ORDER = ['danger', 'artifact', 'adventure', 'event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally',
+  'common', 'mission', 'location', 'hero'];
+
+FG.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+FG.clone = (o) => JSON.parse(JSON.stringify(o));
+
+FG.newCard = (type) => {
+  const t = FG.TYPES[type];
+  const c = Object.assign({ id: FG.uid(), type, set: '', setIcon: 'compass', author: '', copies: 1, art: null, keywords: '', text: '',
+    flavour: '' }, FG.clone(t.defaults));
+  if (t.twoSided && !c.back) c.back = {};
+  c.created = c.updated = Date.now();
+  return c;
+};
+
+FG.get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+FG.set = (o, path, v) => {
+  const ks = path.split('.'); let a = o;
+  ks.slice(0, -1).forEach(k => { if (a[k] == null || typeof a[k] !== 'object') a[k] = {}; a = a[k]; });
+  a[ks[ks.length - 1]] = v;
+};
+
+FG.testText = (t) => {
+  if (!t) return '';
+  if (t.skill === 'sneak') return `Sneak test (Search ${t.target || 3})`;
+  const label = t.skill === 'custom' ? (t.label || 'Test') : (FG.SKILLS[t.skill] || {}).label;
+  return `${label} ${t.target || 5}+ (${'X'.repeat(t.succ || 1)})${t.note ? ' ' + t.note : ''}`;
+};

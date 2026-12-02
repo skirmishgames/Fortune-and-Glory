@@ -1,0 +1,705 @@
+/* Views, forms and routing for the workshop. */
+(function () {
+  const S = FG.store, R = FG.R, B = FG.B;
+  const view = document.getElementById('view');
+  const esc = B.esc;
+  const CONTACT = 'skirmishgames.app@gmail.com';
+  const A = FG.app = { cards: [], adventures: [], paper: 'letter' };
+
+  /* ---------- small helpers ---------- */
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v; else if (k === 'html') el.innerHTML = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v; else if (k === 'checked') el.checked = !!v; else el.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach(k => { if (k == null || k === false) return; el.appendChild(typeof k === 'string' || typeof k === 'number' ? document.createTextNode(String(k)) : k); });
+    return el;
+  };
+  const svgIcon = (name) => { const ds = (FG.ICONS || {})[name] || []; return `<svg viewBox="0 0 512 512" aria-hidden="true">${ds.map(d => `<path d="${d}"/>`).join('')}</svg>`; };
+  const ic = (name) => h('span', { html: svgIcon(name), style: 'display:contents' });
+  const toastEl = document.getElementById('toast'); let toastT;
+  const toast = (msg) => { toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
+  const modal = document.getElementById('modal');
+  const openModal = (content, big) => {
+    const b = modal.querySelector('.modal-body'); b.innerHTML = ''; b.appendChild(content);
+    modal.querySelector('.modal-box').classList.toggle('big', !!big); modal.hidden = false;
+  };
+  const closeModal = () => { modal.hidden = true; modal.querySelector('.modal-body').innerHTML = ''; };
+  modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('.modal-x')) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  const go = (hash) => { location.hash = hash; };
+  const pickFile = (accept) => new Promise((res) => { const i = h('input', { type: 'file', accept, style: 'display:none' }); i.onchange = () => { res(i.files[0]); i.remove(); }; document.body.appendChild(i); i.click(); });
+  const readJSON = (file) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { try { res(JSON.parse(fr.result)); } catch (e) { rej(new Error('That file is not valid JSON.')); } }; fr.onerror = () => rej(fr.error); fr.readAsText(file); });
+
+  /* ---------- data ---------- */
+  A.load = async () => { A.cards = await S.all('cards'); A.adventures = await S.all('adventures'); };
+  A.card = (id) => A.cards.find(c => c.id === id);
+  A.saveCard = async (c) => { await S.put('cards', c); const i = A.cards.findIndex(x => x.id === c.id); if (i < 0) A.cards.push(c); else A.cards[i] = c; };
+  A.saveAdv = async (a) => { await S.put('adventures', a); const i = A.adventures.findIndex(x => x.id === a.id); if (i < 0) A.adventures.push(a); else A.adventures[i] = a; };
+
+  /* thumbnails */
+  const thumbs = new Map();
+  const thumb = async (c, side = 'front', dpi = 80) => {
+    const key = c.id + side + c.updated + dpi; if (thumbs.has(key)) return thumbs.get(key);
+    await R.loadCard(c); const url = R.canvas(c, side, dpi).toDataURL('image/jpeg', 0.85); thumbs.set(key, url); return url;
+  };
+  const lazyThumb = (c, imgEl, side) => { requestAnimationFrame(async () => { imgEl.src = await thumb(c, side); }); };
+
+  /* ---------- theme ---------- */
+  const setTheme = (t) => { document.documentElement.dataset.theme = t; try { localStorage.setItem('fang-theme', t); } catch (e) { } };
+  document.getElementById('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+  /* ---------- print dialog ---------- */
+  const printDialog = (title, run) => {
+    const paper = h('select', {}, ...Object.entries(B.PAPER).map(([k, v]) => h('option', { value: k, selected: A.paper === k }, v.label)));
+    const backs = h('input', { type: 'checkbox', checked: true }); const crop = h('input', { type: 'checkbox', checked: true });
+    const bar = h('div'); const prog = h('div', { class: 'progress', hidden: true }, bar);
+    const btn = h('button', { class: 'btn', type: 'button' }, 'Make PDF');
+    const box = h('div', {}, h('h2', {}, title),
+      h('label', { class: 'f' }, h('span', {}, 'Paper'), paper),
+      run.cards ? h('label', { class: 'check' }, backs, 'Include backs (print double-sided, flip on the long edge)') : null,
+      run.cards ? h('label', { class: 'check' }, crop, 'Crop marks') : null,
+      h('p', { class: 'hint' }, 'Print at 100% or "actual size". Do not use "fit to page".'),
+      prog, h('div', { class: 'row end' }, btn));
+    btn.onclick = async () => {
+      btn.disabled = true; prog.hidden = false; A.paper = paper.value; S.setting('paper', A.paper);
+      try { await run({ paper: paper.value, backs: backs.checked, crop: crop.checked, progress: (p) => { bar.style.width = Math.round(p * 100) + '%'; } }); closeModal(); toast('PDF ready'); }
+      catch (e) { console.error(e); toast(e.message || 'Could not make the PDF'); btn.disabled = false; }
+    };
+    openModal(box);
+  };
+  const printCards = (cards, name) => printDialog(`Print ${cards.length} card design${cards.length === 1 ? '' : 's'}`, Object.assign(async (o) => {
+    const doc = await FG.print.cards(cards, o); FG.print.save(doc, `${S.slug(name || 'cards')}-cards.pdf`);
+  }, { cards: true }));
+  const printBooklet = (a, cards) => printDialog('Print the adventure booklet', async (o) => {
+    o.progress(0.3); const doc = await FG.print.booklet(a, cards, o); o.progress(1); FG.print.save(doc, `${S.slug(a.title)}-booklet.pdf`);
+  });
+
+  const zoomCard = async (c) => {
+    const wrap = h('div', {}, h('h2', {}, c.name || 'Card'));
+    const sides = R.sides(c).concat(c.type === 'danger' || c.type === 'hero' ? [] : ['deckback']);
+    const row = h('div', { class: 'row', style: 'align-items:flex-start' }); wrap.appendChild(row);
+    for (const s of sides) { const im = h('img', { alt: '', style: `width:${c.type === 'hero' ? '100%' : '300px'};max-width:100%;border-radius:10px` }); row.appendChild(im); im.src = await thumb(c, s, 200); }
+    openModal(wrap, true);
+  };
+
+  /* ---------- form controls ---------- */
+  const field = (label, input, hint) => h('label', { class: 'f' }, h('span', {}, label), input, hint ? h('div', { class: 'hint', style: 'margin:4px 0 0' }, hint) : null);
+  const iconPicker = (value, names, onPick) => {
+    const det = h('details', { class: 'picker' });
+    const sum = h('summary', { html: `${svgIcon(value)}<span>${esc(value || 'None')}</span> <span class="muted small">change</span>` });
+    const grid = h('div', { class: 'icon-grid' });
+    names.forEach(n => grid.appendChild(h('button', { type: 'button', class: 'icon-btn' + (n === value ? ' on' : ''), title: n || 'none', html: n ? svgIcon(n) : '<span class="small">None</span>', onclick: () => {
+      grid.querySelectorAll('.on').forEach(b => b.classList.remove('on')); grid.querySelector(`[title="${n || 'none'}"]`).classList.add('on');
+      sum.innerHTML = `${svgIcon(n)}<span>${esc(n || 'None')}</span> <span class="muted small">change</span>`; det.open = false; onPick(n);
+    } })));
+    det.append(sum, grid); return det;
+  };
+  const iconMulti = (values, names, max, onChange) => {
+    const sel = (values || []).slice(); const grid = h('div', { class: 'icon-grid' });
+    names.forEach(n => { const b = h('button', { type: 'button', class: 'icon-btn' + (sel.includes(n) ? ' on' : ''), title: n, html: svgIcon(n) });
+      b.onclick = () => { const i = sel.indexOf(n); if (i >= 0) sel.splice(i, 1); else { if (sel.length >= max) { toast(`Up to ${max} icons`); return; } sel.push(n); } b.classList.toggle('on', sel.includes(n)); onChange(sel.slice()); };
+      grid.appendChild(b); });
+    return grid;
+  };
+  const numSel = (v, from, to, suffix = '') => h('select', {}, ...Array.from({ length: to - from + 1 }, (_, i) => h('option', { value: from + i, selected: +v === from + i }, (from + i) + suffix)));
+
+  const testRow = (t, onChange, onRemove, allowNone) => {
+    t = t || { skill: 'agility', target: 5, succ: 1 };
+    const sk = h('select', {}, allowNone ? h('option', { value: '' }, 'No test') : null, ...FG.TEST_SKILLS.map(([k, l]) => h('option', { value: k, selected: t.skill === k }, l)));
+    const tg = numSel(t.target || 5, 1, 6, t.skill === 'sneak' ? '' : '+'); const sc = numSel(t.succ || 1, 1, 6, ' X');
+    const note = h('input', { type: 'text', value: t.note || '', placeholder: 'Note, e.g. (Driving)' });
+    const cl = h('input', { type: 'text', value: t.label || '', placeholder: 'Label, e.g. Any skill' });
+    const box = h('div', { class: 'test-row' },
+      h('div', {}, h('span', { class: 'mini' }, 'Skill'), sk), h('div', {}, h('span', { class: 'mini' }, t.skill === 'sneak' ? 'Search dice' : 'Target'), tg),
+      h('div', { style: t.skill === 'sneak' ? 'visibility:hidden' : '' }, h('span', { class: 'mini' }, 'Successes'), sc),
+      onRemove ? h('button', { type: 'button', class: 'btn danger small', onclick: onRemove, 'aria-label': 'Remove test' }, '✕') : h('span'),
+      t.skill === 'custom' ? h('div', { class: 'clabel' }, cl) : null, t.skill ? h('div', { class: 'note' }, note) : null);
+    const emit = () => onChange(sk.value ? { skill: sk.value, target: +tg.value, succ: +sc.value, note: note.value || undefined, label: cl.value || undefined } : null);
+    [tg, sc, note, cl].forEach(e => e.addEventListener('input', emit)); sk.addEventListener('change', () => { emit(); });
+    return box;
+  };
+
+  /* Builds the card form. onChange(rebuild) is called after each edit. */
+  const cardForm = (card, onChange) => {
+    const t = FG.TYPES[card.type]; const form = h('div');
+    const kwList = h('datalist', { id: 'kw-list' }, ...FG.KEYWORDS.map(k => h('option', { value: k })));
+    const cityList = h('datalist', { id: 'city-list' }, ...FG.CITIES.map(k => h('option', { value: k })));
+    form.append(kwList, cityList);
+    const set = (k, v, rebuild) => { FG.set(card, k, v); onChange(rebuild); };
+    t.fields.forEach(f => {
+      if (f.show && !FG.get(card, f.show)) return;
+      const v = f.k ? FG.get(card, f.k) : null;
+      switch (f.kind) {
+        case 'head': form.appendChild(h('div', { class: 'sec-head' }, f.label)); break;
+        case 'text': { const i = h('input', { type: 'text', value: v || '', list: f.list === 'cities' ? 'city-list' : null }); i.oninput = () => set(f.k, i.value); form.appendChild(field(f.label, i)); break; }
+        case 'area': { const i = h('textarea', { rows: 3 }, ''); i.value = v || ''; i.oninput = () => set(f.k, i.value);
+          form.appendChild(field(f.label, i, f.k.endsWith('text') || f.k === 'objective' || f.k === 'reward' ? 'Use **bold**, *italic*, {combat} {agility} {cunning} {lore} for coloured skill words and {x} for a success mark.' : null)); break; }
+        case 'num': { const i = h('input', { type: 'number', value: v == null ? '' : v, min: f.min, max: f.max, inputmode: 'numeric' }); i.oninput = () => set(f.k, i.value === '' ? '' : +i.value); form.appendChild(field(f.label, i)); break; }
+        case 'select': { const i = h('select', {}, ...f.opts.map(([a, b]) => h('option', { value: a, selected: v === a }, b))); i.onchange = () => set(f.k, i.value); form.appendChild(field(f.label, i)); break; }
+        case 'check': { const i = h('input', { type: 'checkbox', checked: !!v }); i.onchange = () => set(f.k, i.checked, true); form.appendChild(h('label', { class: 'check' }, i, f.label)); break; }
+        case 'keywords': {
+          const i = h('input', { type: 'text', value: v || '', placeholder: 'Comma separated' }); i.oninput = () => set(f.k, i.value);
+          const chips = h('div', { class: 'chips' }, ...FG.KEYWORDS.slice(0, 18).map(k => h('button', { type: 'button', class: 'chip', onclick: () => { const parts = i.value.split(',').map(s => s.trim()).filter(Boolean); if (!parts.includes(k)) parts.push(k); i.value = parts.join(', '); set(f.k, i.value); } }, k)));
+          form.append(field(f.label, i), chips); break;
+        }
+        case 'flags': {
+          const cur = (v || []).slice(); const row = h('div', { class: 'row' });
+          f.opts.forEach(([k, l]) => { const cb = h('input', { type: 'checkbox', checked: cur.includes(k) }); cb.onchange = () => { const nv = f.opts.map(o => o[0]).filter(o => o === k ? cb.checked : cur.includes(o)); cur.length = 0; cur.push(...nv); set(f.k, nv.slice()); }; row.appendChild(h('label', { class: 'check', style: 'margin:0 14px 6px 0' }, cb, l)); });
+          form.appendChild(h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label), row)); break;
+        }
+        case 'back': form.appendChild(artControl(f.label, v ? { src: v } : null, (a) => set(f.k, a ? a.src : null, true), true)); break;
+        case 'icon': { const names = (f.none ? [''] : []).concat(f.set === 'emblems' ? FG.EMBLEMS : FG.ART_ICONS); form.appendChild(h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label), iconPicker(v, names, (n) => set(f.k, n)))); break; }
+        case 'icons': { const names = f.set === 'terrain' ? FG.TERRAIN : FG.ART_ICONS; form.appendChild(h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label), iconMulti(v, names, f.max || 4, (sel) => set(f.k, sel)))); break; }
+        case 'art': form.appendChild(artControl(f.label, v, (a, soft) => set(f.k, a, !soft))); break;
+        case 'test': form.appendChild(h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label), h('div', { class: 'list-item' }, testRow(v, (nt) => set(f.k, nt || {}, nt == null || (v && nt.skill !== v.skill)), null, true)))); break;
+        case 'tests': {
+          const list = (v || []).slice(); const wrap = h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label));
+          list.forEach((tt, i) => wrap.appendChild(h('div', { class: 'list-item' }, testRow(tt, (nt) => { const rebuild = !nt || nt.skill !== tt.skill; list[i] = nt; set(f.k, list.slice(), rebuild); }, () => { list.splice(i, 1); set(f.k, list.slice(), true); }))));
+          if (list.length < 3) wrap.appendChild(h('button', { type: 'button', class: 'btn alt small', onclick: () => { list.push({ skill: 'cunning', target: 5, succ: 1 }); set(f.k, list.slice(), true); } }, '+ Add test'));
+          form.appendChild(wrap); break;
+        }
+        case 'fight': form.appendChild(fightControl(f.label, v || { mode: 'none' }, (nv, rb) => set(f.k, nv, rb))); break;
+        case 'abilities': {
+          const list = (v || []).slice(); const wrap = h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label));
+          list.forEach((a, i) => {
+            const n = h('input', { type: 'text', value: a.name || '', placeholder: 'Ability name' }); const tx = h('textarea', { rows: 2 }); tx.value = a.text || '';
+            const upd = () => { list[i] = { name: n.value, text: tx.value }; set(f.k, list.slice()); }; n.oninput = upd; tx.oninput = upd;
+            wrap.appendChild(h('div', { class: 'list-item' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, n), h('button', { type: 'button', class: 'btn danger small', onclick: () => { list.splice(i, 1); set(f.k, list.slice(), true); } }, '✕')), h('div', { style: 'margin-top:6px' }, tx)));
+          });
+          if (list.length < 5) wrap.appendChild(h('button', { type: 'button', class: 'btn alt small', onclick: () => { list.push({ name: '', text: '' }); set(f.k, list.slice(), true); } }, '+ Add ability'));
+          form.appendChild(wrap); break;
+        }
+        case 'bonuses': {
+          const list = (v || []).slice(); const wrap = h('div', { class: 'f' }, h('span', { class: 'f-label' }, f.label));
+          list.forEach((b, i) => {
+            const sk = h('select', {}, ...Object.entries(FG.SKILLS).map(([k, s]) => h('option', { value: k, selected: b.skill === k }, s.label)));
+            const val = h('input', { type: 'number', value: b.value, min: -3, max: 6 });
+            const upd = () => { list[i] = { skill: sk.value, value: +val.value }; set(f.k, list.slice()); }; sk.onchange = upd; val.oninput = upd;
+            wrap.appendChild(h('div', { class: 'list-item row' }, h('div', { class: 'grow' }, sk), val, h('button', { type: 'button', class: 'btn danger small', onclick: () => { list.splice(i, 1); set(f.k, list.slice(), true); } }, '✕')));
+          });
+          if (list.length < 4) wrap.appendChild(h('button', { type: 'button', class: 'btn alt small', onclick: () => { list.push({ skill: 'combat', value: 1 }); set(f.k, list.slice(), true); } }, '+ Add bonus'));
+          form.appendChild(wrap); break;
+        }
+      }
+    });
+    if (card.type === 'villain') form.insertBefore(artControl('Custom emblem picture (optional, replaces the emblem icon)', card.emblemImg ? { src: card.emblemImg } : null, (a) => { card.emblemImg = a && a.src; onChange(true); }, true), form.children[2] || null);
+    return form;
+  };
+
+  const fightControl = (label, v, emit) => {
+    const box = h('div', { class: 'list-item' });
+    const mode = h('select', {}, h('option', { value: 'none', selected: v.mode === 'none' }, 'No fight option'), h('option', { value: 'draw', selected: v.mode === 'draw' }, 'Fight: draw an enemy card'), h('option', { value: 'stats', selected: v.mode === 'stats' }, 'Fight: a printed enemy'));
+    mode.onchange = () => emit(Object.assign({}, v, { mode: mode.value }), true);
+    box.appendChild(mode);
+    const up = (k, val) => { v = Object.assign({}, v, { [k]: val }); emit(v); };
+    if (v.mode === 'draw') {
+      const d = h('input', { type: 'text', value: v.deck || 'Enemies' }); d.oninput = () => up('deck', d.value);
+      const x = h('input', { type: 'text', value: v.extra || '', placeholder: 'Optional, e.g. It gains +2 Fight Dice.' }); x.oninput = () => up('extra', x.value);
+      box.append(h('div', { style: 'margin-top:8px' }), field('Deck to draw from', d), field('Extra text', x));
+    } else if (v.mode === 'stats') {
+      const n = h('input', { type: 'text', value: v.name || '', placeholder: 'Enemy name (optional)' }); n.oninput = () => up('name', n.value);
+      const dc = h('input', { type: 'number', value: v.dice || 3, min: 0, max: 12 }); dc.oninput = () => up('dice', +dc.value);
+      const w = h('input', { type: 'number', value: v.wounds || 3, min: 1, max: 12 }); w.oninput = () => up('wounds', +w.value);
+      const df = h('input', { type: 'number', value: v.defense || 0, min: 0, max: 5 }); df.oninput = () => up('defense', +df.value);
+      const x = h('input', { type: 'text', value: v.extra || '' }); x.oninput = () => up('extra', x.value);
+      box.append(h('div', { style: 'margin-top:8px' }), field('Name', n), h('div', { class: 'row' }, field('Fight dice', dc), field('Wounds', w), field('Defense', df)),
+        h('span', { class: 'f-label' }, 'Escape test'), testRow(v.escape, (nt) => { v = Object.assign({}, v, { escape: nt }); emit(v, !!nt !== !!(v.escape)); }, null, true), h('div', { style: 'margin-top:8px' }), field('Extra text', x));
+    }
+    return h('div', { class: 'f' }, h('span', { class: 'f-label' }, label), box);
+  };
+
+  const artControl = (label, art, emit, simple) => {
+    art = art ? Object.assign({ zoom: 1, x: 0, y: 0 }, art) : null;
+    const box = h('div', { class: 'art-box' }, h('span', { class: 'f-label' }, label));
+    const up = h('button', { type: 'button', class: 'btn alt small' }, art ? 'Replace picture' : 'Upload picture');
+    up.onclick = async () => { const f = await pickFile('image/*'); if (!f) return; try { const src = await S.readImage(f); await R.loadImage(src); emit({ src, zoom: 1, x: 0, y: 0 }); } catch (e) { toast(e.message); } };
+    const row = h('div', { class: 'row' }, art ? h('img', { class: 'thumb', src: art.src, alt: '' }) : null, up, art ? h('button', { type: 'button', class: 'btn danger small', onclick: () => emit(null) }, 'Remove') : null);
+    box.appendChild(row);
+    if (art && !simple) {
+      const sl = (k, min, max, step, lbl) => { const i = h('input', { type: 'range', min, max, step, value: art[k] }); i.oninput = () => { art[k] = +i.value; emitSoft(); }; return h('label', { class: 'f', style: 'margin:8px 0 0' }, h('span', {}, lbl), i); };
+      const emitSoft = () => emit(Object.assign({}, art), true);
+      box.append(sl('zoom', 1, 4, 0.01, 'Zoom'), sl('x', -1, 1, 0.01, 'Left and right'), sl('y', -1, 1, 0.01, 'Up and down'));
+    }
+    if (!art) box.appendChild(h('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Use your own photos, your own artwork, or public domain pictures.'));
+    return box;
+  };
+
+  /* ---------- views ---------- */
+  const tab = (name) => document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === name));
+
+  const V = {};
+  V.home = () => {
+    tab('home');
+    view.append(
+      h('section', { class: 'hero-band' }, h('h1', {}, 'Your next cliffhanger starts here'),
+        h('p', {}, 'Design new dangers and cliffhangers, artifacts, villains, heroes and every other card type for Fortune and Glory: The Cliffhanger Game. Write whole adventures with setup, special rules and dice tables, print them at home, and share them with other fans.'),
+        h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/cards/new' }, 'Make a card'), h('a', { class: 'btn alt', href: '#/adventures/new' }, 'Write an adventure'))),
+      h('div', { class: 'tiles' },
+        tile('#/cards', 'skull-crossed-bones', 'Card maker', '14 card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.'),
+        tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
+        tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
+        tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.')),
+      h('section', { class: 'panel parch' }, h('h2', {}, 'Your workshop'),
+        h('p', {}, `You have ${A.cards.length} card design${A.cards.length === 1 ? '' : 's'} and ${A.adventures.length} adventure${A.adventures.length === 1 ? '' : 's'}. Everything is saved in this browser on this device. Download a backup now and then, and use it to move your work to another device.`),
+        h('div', { class: 'row' }, h('button', { class: 'btn alt', type: 'button', onclick: doBackup }, 'Download backup'), h('button', { class: 'btn alt', type: 'button', onclick: doImport }, 'Restore or import a file'))),
+      h('section', { class: 'panel' }, h('h2', {}, 'Share your work'),
+        h('p', {}, 'Made something you are proud of? Send it in and it can be published in the Fan-made section with your name on it.'),
+        h('a', { class: 'btn', href: '#/submit' }, 'How to submit')));
+  };
+  const tile = (href, icon, title, text) => h('a', { class: 'tile', href, html: `${svgIcon(icon)}<h3>${esc(title)}</h3><p>${esc(text)}</p>` });
+
+  const doBackup = async () => { S.download(await S.backup(), `fortune-and-glory-workshop-backup-${new Date().toISOString().slice(0, 10)}.json`); toast('Backup downloaded'); };
+  const doImport = async () => {
+    const f = await pickFile('.json,application/json'); if (!f) return;
+    try { const o = await readJSON(f); const r = await S.importData(o); await A.load(); toast(`Imported ${r.cards} cards and ${r.adventures} adventures`); route(); }
+    catch (e) { toast(e.message); }
+  };
+
+  /* card library */
+  const filt = { type: '', set: '', q: '' }; const selected = new Set();
+  V.cards = () => {
+    tab('cards');
+    const sets = [...new Set(A.cards.map(c => c.set).filter(Boolean))].sort();
+    const typeSel = h('select', {}, h('option', { value: '' }, 'All card types'), ...FG.TYPE_ORDER.map(t => h('option', { value: t, selected: filt.type === t }, FG.TYPES[t].label)));
+    const setSel = h('select', {}, h('option', { value: '' }, 'All sets'), ...sets.map(s => h('option', { value: s, selected: filt.set === s }, s)));
+    const q = h('input', { type: 'search', placeholder: 'Search titles', value: filt.q });
+    const grid = h('div', { class: 'card-grid' });
+    const selInfo = h('span', { class: 'small muted' });
+    const shown = () => A.cards.filter(c => (!filt.type || c.type === filt.type) && (!filt.set || c.set === filt.set) && (!filt.q || (c.name || '').toLowerCase().includes(filt.q.toLowerCase())))
+      .sort((a, b) => FG.TYPE_ORDER.indexOf(a.type) - FG.TYPE_ORDER.indexOf(b.type) || (a.name || '').localeCompare(b.name || ''));
+    const upSel = () => { selInfo.textContent = selected.size ? `${selected.size} selected` : ''; };
+    const draw = () => {
+      grid.innerHTML = ''; const list = shown();
+      if (!list.length) grid.appendChild(h('div', { class: 'empty', style: 'grid-column:1/-1', html: `${svgIcon('treasure-map')}<p>No cards here yet.</p>` }));
+      list.forEach(c => {
+        const img = h('img', { alt: '' }); const cb = h('input', { type: 'checkbox', checked: selected.has(c.id), 'aria-label': 'Select ' + (c.name || 'card') });
+        cb.onclick = (e) => { e.stopPropagation(); if (cb.checked) selected.add(c.id); else selected.delete(c.id); upSel(); };
+        const t = h('div', { class: 'ctile', onclick: () => go('#/card/' + c.id) }, h('label', { class: 'sel', onclick: (e) => e.stopPropagation() }, cb),
+          h('div', { class: 'img', style: FG.TYPES[c.type].size === 'poker' ? '' : `aspect-ratio:${FG.SIZES[FG.TYPES[c.type].size].w}/${FG.SIZES[FG.TYPES[c.type].size].h}` }, img),
+          h('div', { class: 'nm' }, c.name || 'Untitled'), h('div', { class: 'tp' }, FG.TYPES[c.type].label + (c.set ? ' · ' + c.set : '')));
+        grid.appendChild(t); lazyThumb(c, img);
+      });
+      upSel();
+    };
+    typeSel.onchange = () => { filt.type = typeSel.value; draw(); }; setSel.onchange = () => { filt.set = setSel.value; draw(); }; q.oninput = () => { filt.q = q.value; draw(); };
+    const chosen = () => { const ids = selected.size ? [...selected] : shown().map(c => c.id); return A.cards.filter(c => ids.includes(c.id)); };
+    view.append(
+      h('div', { class: 'crumbs' }, h('h1', {}, 'Cards'), h('span', { class: 'grow' }), h('a', { class: 'btn', href: '#/cards/new' }, '+ New card')),
+      h('div', { class: 'toolbar' }, typeSel, setSel, q),
+      h('div', { class: 'toolbar' },
+        h('button', { class: 'btn alt small', type: 'button', onclick: () => { shown().forEach(c => selected.add(c.id)); draw(); } }, 'Select all shown'),
+        h('button', { class: 'btn alt small', type: 'button', onclick: () => { selected.clear(); draw(); } }, 'Clear'),
+        selInfo, h('span', { class: 'grow' }),
+        h('button', { class: 'btn small', type: 'button', onclick: () => { const l = chosen(); if (!l.length) return toast('No cards to print'); printCards(l, filt.set || 'cards'); } }, 'Print'),
+        h('button', { class: 'btn alt small', type: 'button', onclick: async () => { const l = chosen(); if (!l.length) return toast('No cards to export'); S.download(await S.packageFor({ cardIds: l.map(c => c.id), title: filt.set || 'Card set' }), `${S.slug(filt.set || 'cards')}.fang.json`); } }, 'Export'),
+        h('button', { class: 'btn alt small', type: 'button', onclick: doImport }, 'Import')),
+      h('p', { class: 'hint' }, 'Print and Export use the selected cards, or every card shown when nothing is selected.'),
+      grid, backsPanel());
+    draw();
+  };
+  const BACK_DECKS = ['event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally', 'common', 'mission', 'location', 'artifact', 'adventure'];
+  const backsPanel = () => {
+    const det = h('details', { class: 'panel', style: 'margin-top:20px' }, h('summary', { style: 'cursor:pointer;font-weight:700' }, 'Card backs used when printing'));
+    const grid = h('div', { class: 'card-grid', style: 'margin-top:12px' });
+    det.append(h('p', { class: 'hint', style: 'margin-top:10px' }, 'Each deck prints with the matching back. Upload a picture to use your own back for a whole deck on this device; a back set on a single card wins over this.'), grid);
+    const draw = async () => {
+      grid.innerHTML = '';
+      for (const d of BACK_DECKS) {
+        const type = Object.keys(FG.TYPES).find(t => FG.TYPES[t].deck === d); const dummy = FG.newCard(type); dummy.id = 'back-' + d; dummy.updated = JSON.stringify(R.customBacks[d] || '').length;
+        const im = h('img', { alt: '' }); const custom = !!R.customBacks[d];
+        grid.appendChild(h('div', { class: 'ctile', style: 'cursor:default' }, h('div', { class: 'img', style: FG.TYPES[type].size === 'wide' ? 'aspect-ratio:88.9/63.5' : '' }, im),
+          h('div', { class: 'nm' }, FG.DECKS[d].label), h('div', { class: 'row' },
+            h('button', { class: 'btn alt small', type: 'button', onclick: async () => { const f = await pickFile('image/*'); if (!f) return; const src = await S.readImage(f, 1400); R.customBacks[d] = src; await R.loadImage(src); await S.setting('backs', R.customBacks); thumbs.clear(); draw(); } }, 'Upload'),
+            custom ? h('button', { class: 'btn ghost small', type: 'button', onclick: async () => { delete R.customBacks[d]; await S.setting('backs', R.customBacks); thumbs.clear(); draw(); } }, 'Reset') : null)));
+        thumb(dummy, 'deckback').then(u => { im.src = u; });
+      }
+    };
+    det.addEventListener('toggle', () => { if (det.open && !grid.children.length) draw(); });
+    return det;
+  };
+
+  V.newCard = (preset = {}) => {
+    tab('cards');
+    const grid = h('div', { class: 'type-grid' });
+    FG.TYPE_ORDER.forEach(t => {
+      const T = FG.TYPES[t]; const d = FG.DECKS[T.deck];
+      grid.appendChild(h('button', { type: 'button', class: 'type-btn', onclick: async () => {
+        const c = FG.newCard(t); c.name = ''; if (preset.set) c.set = preset.set; if (preset.author) c.author = preset.author; c.name = FG.TYPES[t].defaults.name;
+        await A.saveCard(c);
+        if (preset.adv) { const a = A.adventures.find(x => x.id === preset.adv); if (a) { a.cardIds = (a.cardIds || []).concat(c.id); await A.saveAdv(a); } }
+        go('#/card/' + c.id + (preset.adv ? '?back=' + preset.adv : ''));
+      } }, h('span', { class: 'sw', style: `background:linear-gradient(${d.frame},${d.frame2})` }), h('span', {}, h('b', {}, T.label), h('small', {}, T.blurb))));
+    });
+    view.append(h('div', { class: 'crumbs' }, h('a', { class: 'btn ghost small', href: preset.adv ? '#/adventure/' + preset.adv : '#/cards' }, '← Back'), h('h1', {}, 'New card')),
+      h('p', {}, 'Pick a card type. It starts with example text so you can see where everything goes.'), grid);
+  };
+
+  V.card = async (id, params) => {
+    tab('cards');
+    const c = A.card(id); if (!c) { view.append(h('p', {}, 'Card not found. '), h('a', { href: '#/cards' }, 'Back to cards')); return; }
+    await R.fontsReady(); await R.loadCard(c);
+    const t = FG.TYPES[c.type]; const isHero = c.type === 'hero', wide = t.size === 'wide';
+    let side = 'front';
+    const canvas = h('canvas'); const saved = h('span', { class: 'saved' });
+    const sides = R.sides(c).concat(c.type === 'danger' || c.type === 'hero' ? [] : ['deckback']);
+    const labels = { front: c.type === 'danger' ? 'Danger' : 'Front', back: 'Cliffhanger', deckback: 'Card back' };
+    const st = h('div', { class: 'side-tabs' }, ...sides.map(s => h('button', { type: 'button', class: s === side ? 'on' : '', onclick: (e) => { side = s; st.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.target.classList.add('on'); paint(); } }, labels[s])));
+    const paint = () => R.canvas(c, side, isHero ? 110 : 200, canvas);
+    let raf = 0; const repaint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); };
+    const save = debounce(async () => { c.updated = Date.now(); await A.saveCard(c); saved.textContent = 'Saved'; setTimeout(() => { saved.textContent = ''; }, 1500); }, 400);
+    const formWrap = h('div', { class: 'panel' });
+    const build = () => { formWrap.innerHTML = ''; formWrap.appendChild(cardForm(c, (rebuild) => { if (rebuild) { R.loadCard(c).then(() => { build(); paint(); }); } else repaint(); save(); })); };
+    build();
+    const back = params.get('back');
+    const actions = h('div', { class: 'row', style: 'margin-top:10px' },
+      h('button', { class: 'btn alt small', type: 'button', onclick: () => { const a = document.createElement('a'); a.download = `${S.slug(c.name)}-${side}.png`; a.href = R.canvas(c, side, 300).toDataURL('image/png'); a.click(); } }, 'Download PNG'),
+      h('button', { class: 'btn alt small', type: 'button', onclick: () => printCards([c], c.name) }, 'Print'),
+      h('button', { class: 'btn alt small', type: 'button', onclick: async () => { const n = FG.clone(c); n.id = FG.uid(); n.name = (c.name || '') + ' (copy)'; await A.saveCard(n); go('#/card/' + n.id); } }, 'Duplicate'),
+      h('button', { class: 'btn danger small', type: 'button', onclick: async () => { if (!confirm(`Delete "${c.name}"? This cannot be undone.`)) return; await S.del('cards', c.id); A.cards = A.cards.filter(x => x.id !== c.id); for (const a of A.adventures) if ((a.cardIds || []).includes(c.id)) { a.cardIds = a.cardIds.filter(x => x !== c.id); await A.saveAdv(a); } go(back ? '#/adventure/' + back : '#/cards'); } }, 'Delete'));
+    view.append(
+      h('div', { class: 'crumbs' }, h('a', { class: 'btn ghost small', href: back ? '#/adventure/' + back : '#/cards' }, '← ' + (back ? 'Adventure' : 'Cards')), h('h1', {}, t.label), saved),
+      h('div', { class: 'editor' + (isHero ? ' hero-ed' : wide ? ' wide-ed' : '') },
+        h('div', { class: 'preview' + (wide || isHero ? ' wide' : '') }, sides.length > 1 ? st : null, canvas, actions, h('p', { class: 'hint', style: 'margin-top:10px' }, t.blurb)),
+        formWrap));
+    paint();
+  };
+
+  /* adventures */
+  V.adventures = () => {
+    tab('adventures');
+    const grid = h('div', { class: 'adv-grid' });
+    if (!A.adventures.length) grid.appendChild(h('div', { class: 'empty', style: 'grid-column:1/-1', html: `${svgIcon('treasure-map')}<p>No adventures yet.</p>` }));
+    A.adventures.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).forEach(a => grid.appendChild(advTile(a, [
+      h('a', { class: 'btn small', href: '#/adventure/' + a.id }, 'Edit'), h('a', { class: 'btn alt small', href: '#/read/' + a.id }, 'Read')])));
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Adventures'), h('span', { class: 'grow' }), h('button', { class: 'btn alt', type: 'button', onclick: doImport }, 'Import'), h('a', { class: 'btn', href: '#/adventures/new' }, '+ New adventure')),
+      h('p', {}, 'An adventure is a scenario for Fortune and Glory: a story, setup, special rules, tables and new cards, printed as a booklet.'), grid);
+  };
+  const advTile = (a, buttons) => {
+    const cov = h('div', { class: 'cov', html: a.cover && a.cover.src ? '' : svgIcon(a.coverIcon || 'treasure-map') });
+    if (a.cover && a.cover.src) cov.style.backgroundImage = `url("${a.cover.src}")`;
+    return h('div', { class: 'adv-tile' }, cov, h('div', { class: 'bd' }, h('h3', {}, a.title || 'Untitled'), a.tagline ? h('p', {}, a.tagline) : null,
+      h('p', { class: 'small' }, [a.players && a.players + ' players', a.length, a.author && 'by ' + a.author].filter(Boolean).join(' · ')), h('div', { class: 'row' }, ...buttons)));
+  };
+  V.newAdventure = async () => { const a = FG.newAdventure(); await A.saveAdv(a); location.replace('#/adventure/' + a.id); };
+
+  const listEditor = (items, make, blank, addLabel, onChange, max = 30) => {
+    const wrap = h('div');
+    const draw = () => {
+      wrap.innerHTML = '';
+      items.forEach((it, i) => {
+        const ctrls = h('div', { class: 'row', style: 'justify-content:flex-end;margin-top:6px' },
+          i > 0 ? h('button', { type: 'button', class: 'btn ghost small', 'aria-label': 'Move up', onclick: () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; onChange(); draw(); } }, '↑') : null,
+          h('button', { type: 'button', class: 'btn danger small', onclick: () => { items.splice(i, 1); onChange(); draw(); } }, 'Remove'));
+        wrap.appendChild(h('div', { class: 'list-item' }, make(it, i, (v) => { items[i] = v; onChange(); }), ctrls));
+      });
+      if (items.length < max) wrap.appendChild(h('button', { type: 'button', class: 'btn alt small', onclick: () => { items.push(blank()); onChange(); draw(); } }, addLabel));
+    };
+    draw(); return wrap;
+  };
+
+  V.adventure = async (id) => {
+    tab('adventures');
+    const a = A.adventures.find(x => x.id === id); if (!a) { view.append(h('p', {}, 'Adventure not found.')); return; }
+    const saved = h('span', { class: 'saved' });
+    const save = debounce(async () => { await A.saveAdv(a); saved.textContent = 'Saved'; setTimeout(() => { saved.textContent = ''; }, 1500); }, 400);
+    const txt = (k, label, area, hint) => { const i = area ? h('textarea', { rows: area }) : h('input', { type: 'text' }); i.value = a[k] || ''; i.oninput = () => { a[k] = i.value; save(); }; return field(label, i, hint); };
+    const modes = h('div', { class: 'row' }, ...FG.MODES.map(([k, l]) => { const cb = h('input', { type: 'checkbox', checked: (a.modes || []).includes(k) }); cb.onchange = () => { a.modes = FG.MODES.map(m => m[0]).filter(m => m === k ? cb.checked : (a.modes || []).includes(m)); save(); }; return h('label', { class: 'check', style: 'margin:0 12px 0 0' }, cb, l); }));
+    const comps = h('div', { class: 'row' }, ...FG.EXPANSIONS.map(x => { const cb = h('input', { type: 'checkbox', checked: (a.components || []).includes(x) }); cb.onchange = () => { a.components = FG.EXPANSIONS.filter(e => e === x ? cb.checked : (a.components || []).includes(e)); save(); }; return h('label', { class: 'check', style: 'margin:0 12px 6px 0' }, cb, x); }));
+    const diff = h('select', {}, ...['Easy', 'Normal', 'Hard', 'Deadly'].map(d => h('option', { selected: a.difficulty === d }, d))); diff.onchange = () => { a.difficulty = diff.value; save(); };
+    const coverWrap = h('div');
+    const drawCover = () => { coverWrap.innerHTML = ''; coverWrap.append(artControl('Cover picture', a.cover, (v, soft) => { a.cover = v; save(); if (!soft) drawCover(); }, false),
+      h('div', { class: 'f' }, h('span', { class: 'f-label' }, 'Cover icon (used when there is no picture)'), iconPicker(a.coverIcon || 'treasure-map', FG.ART_ICONS, (n) => { a.coverIcon = n; save(); }))); };
+    drawCover();
+    a.setup = a.setup || []; a.rules = a.rules || []; a.tables = a.tables || []; a.cardIds = a.cardIds || [];
+    const setupEd = listEditor(a.setup, (it, i, set) => { const t = h('textarea', { rows: 2 }); t.value = it; t.oninput = () => set(t.value); return h('div', {}, h('span', { class: 'mini' }, `Step ${i + 1}`), t); }, () => '', '+ Add step', save);
+    const rulesEd = listEditor(a.rules, (it, i, set) => { const n = h('input', { type: 'text', value: it.title || '', placeholder: 'Rule name' }); const t = h('textarea', { rows: 3 }); t.value = it.text || ''; const u = () => set({ title: n.value, text: t.value }); n.oninput = u; t.oninput = u; return h('div', {}, n, h('div', { style: 'margin-top:6px' }, t)); }, () => ({ title: '', text: '' }), '+ Add rule', save);
+    const tablesEd = listEditor(a.tables, (tb, i, set) => {
+      const n = h('input', { type: 'text', value: tb.title || '', placeholder: 'Table name, e.g. Radio table' }); n.oninput = () => { tb.title = n.value; set(tb); };
+      tb.rows = tb.rows || [];
+      const rowsEd = listEditor(tb.rows, (r, j, setR) => {
+        const roll = h('input', { type: 'text', value: r.roll || '', placeholder: 'Roll', style: 'max-width:80px' }); const tt = h('input', { type: 'text', value: r.title || '', placeholder: 'Result name' }); const tx = h('textarea', { rows: 2 }); tx.value = r.text || '';
+        const u = () => setR({ roll: roll.value, title: tt.value, text: tx.value }); [roll, tt, tx].forEach(e => e.oninput = u);
+        return h('div', {}, h('div', { class: 'row' }, roll, h('div', { class: 'grow' }, tt)), h('div', { style: 'margin-top:6px' }, tx));
+      }, () => ({ roll: String(tb.rows.length + 1), title: '', text: '' }), '+ Add row', () => set(tb), 12);
+      return h('div', {}, n, h('div', { style: 'margin-top:8px' }, rowsEd));
+    }, () => ({ title: 'D6 table', rows: [1, 2, 3, 4, 5, 6].map(n => ({ roll: String(n), title: '', text: '' })) }), '+ Add dice table', save, 6);
+
+    const cardsBox = h('div');
+    const drawCards = () => {
+      cardsBox.innerHTML = '';
+      const mine = A.cards.filter(c => a.cardIds.includes(c.id)); const others = A.cards.filter(c => !a.cardIds.includes(c.id));
+      const g = h('div', { class: 'card-grid' });
+      mine.forEach(c => { const img = h('img', { alt: '' }); lazyThumb(c, img);
+        g.appendChild(h('div', { class: 'ctile', onclick: () => go(`#/card/${c.id}?back=${a.id}`) }, h('div', { class: 'img' }, img), h('div', { class: 'nm' }, c.name), h('div', { class: 'tp' }, FG.TYPES[c.type].label),
+          h('button', { type: 'button', class: 'btn ghost small', onclick: (e) => { e.stopPropagation(); a.cardIds = a.cardIds.filter(x => x !== c.id); save(); drawCards(); } }, 'Remove from adventure'))); });
+      if (!mine.length) g.appendChild(h('p', { class: 'muted', style: 'grid-column:1/-1' }, 'No cards yet. New cards made here are tagged with this adventure as their set.'));
+      const addSel = h('select', {}, h('option', { value: '' }, 'Add an existing card...'), ...others.map(c => h('option', { value: c.id }, `${c.name} (${FG.TYPES[c.type].label}${c.set ? ', ' + c.set : ''})`)));
+      addSel.onchange = () => { if (!addSel.value) return; a.cardIds.push(addSel.value); save(); drawCards(); };
+      cardsBox.append(g, h('div', { class: 'row', style: 'margin-top:12px' }, h('a', { class: 'btn small', href: `#/cards/new?adv=${a.id}&set=${encodeURIComponent(a.title || '')}&author=${encodeURIComponent(a.author || '')}` }, '+ New card for this adventure'), others.length ? h('div', { class: 'grow' }, addSel) : null));
+    };
+    drawCards();
+    const pages = h('div', { class: 'pages' });
+    const advCards = () => A.cards.filter(c => a.cardIds.includes(c.id));
+    const preview = async () => { pages.innerHTML = '<p class="muted">Laying out pages...</p>'; await A.saveAdv(a); const ps = await B.pages(a, advCards(), A.paper, 60); pages.innerHTML = ''; ps.forEach(p => pages.appendChild(p)); };
+    view.append(
+      h('div', { class: 'crumbs' }, h('a', { class: 'btn ghost small', href: '#/adventures' }, '← Adventures'), h('h1', {}, 'Edit adventure'), saved),
+      h('div', { class: 'panel', style: 'position:sticky;top:104px;z-index:5;padding:10px 12px' }, h('div', { class: 'row' },
+        h('a', { class: 'btn small', href: '#/read/' + a.id }, 'Read'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => printBooklet(a, advCards()) }, 'Booklet PDF'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => { const l = advCards(); if (!l.length) return toast('This adventure has no cards yet'); printCards(l, a.title); } }, 'Cards PDF'),
+        h('button', { class: 'btn alt small', type: 'button', onclick: async () => { await A.saveAdv(a); S.download(await S.packageFor({ adventureId: a.id }), `${S.slug(a.title)}.fang.json`); } }, 'Export'),
+        h('a', { class: 'btn alt small', href: '#/submit?adv=' + a.id }, 'Submit'),
+        h('span', { class: 'grow' }),
+        h('button', { class: 'btn alt small', type: 'button', onclick: async () => { const n = FG.clone(a); n.id = FG.uid(); n.title += ' (copy)'; await A.saveAdv(n); go('#/adventure/' + n.id); } }, 'Duplicate'),
+        h('button', { class: 'btn danger small', type: 'button', onclick: async () => { if (!confirm(`Delete "${a.title}"? Its cards stay in your card library.`)) return; await S.del('adventures', a.id); A.adventures = A.adventures.filter(x => x.id !== a.id); go('#/adventures'); } }, 'Delete'))),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Title and overview'), txt('title', 'Title'), txt('tagline', 'Tagline', 2), txt('author', 'Designer (your name as you want it credited)'),
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, txt('players', 'Players')), h('div', { class: 'grow' }, txt('length', 'Playing time')), h('div', { class: 'grow' }, field('Difficulty', diff))),
+        h('span', { class: 'f-label' }, 'Game modes'), modes, h('span', { class: 'f-label', style: 'margin-top:10px' }, 'Boxes needed'), comps,
+        h('div', { style: 'margin-top:12px' }, coverWrap)),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Story'), txt('story', 'Introduction read aloud before play', 5)),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Setup'), h('p', { class: 'hint' }, 'Write the changes to normal setup, one step at a time.'), setupEd),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Special rules'), rulesEd),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Dice tables'), h('p', { class: 'hint' }, 'Random events, plot charts, capture charts. Rolls can be single numbers or ranges like 2-3.'), tablesEd),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Winning and losing'), txt('victory', 'Victory', 3), txt('defeat', 'Defeat', 3)),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'New cards'), cardsBox),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Designer notes'), txt('notes', 'Notes, playtest history, thanks', 4)),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Booklet preview'), h('button', { class: 'btn alt small', type: 'button', onclick: preview }, 'Show pages'), pages));
+  };
+
+  /* Reader used by your own adventures and fan-made ones */
+  const readerView = (a, cards, actions) => {
+    const wrap = h('div', { class: 'reader' });
+    wrap.appendChild(h('div', { class: 'panel parch', html: B.html(a, cards) }));
+    if (cards.length) {
+      const g = h('div', { class: 'gallery' });
+      cards.forEach(c => { const im = h('img', { alt: c.name, title: c.name, onclick: () => zoomCard(c) }); g.appendChild(im); thumb(c, 'front', 110).then(u => { im.src = u; }); });
+      wrap.appendChild(h('div', { class: 'panel' }, h('h2', {}, 'New cards'), h('p', { class: 'hint' }, 'Tap a card to see both sides.'), g));
+    }
+    if (actions) wrap.appendChild(h('div', { class: 'panel row' }, ...actions));
+    return wrap;
+  };
+  V.read = (id) => {
+    tab('adventures');
+    const a = A.adventures.find(x => x.id === id); if (!a) { view.append(h('p', {}, 'Adventure not found.')); return; }
+    const cards = A.cards.filter(c => (a.cardIds || []).includes(c.id));
+    view.append(h('div', { class: 'crumbs' }, h('a', { class: 'btn ghost small', href: '#/adventure/' + a.id }, '← Edit')),
+      readerView(a, cards, [h('button', { class: 'btn', type: 'button', onclick: () => printBooklet(a, cards) }, 'Booklet PDF'), cards.length ? h('button', { class: 'btn', type: 'button', onclick: () => printCards(cards, a.title) }, 'Cards PDF') : null]));
+  };
+
+  /* fan-made section */
+  let comIndex = null;
+  const loadIndex = async () => { if (comIndex) return comIndex; const r = await fetch('community/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('Could not load the fan-made list.'); comIndex = await r.json(); return comIndex; };
+  const loadPack = async (entry) => {
+    const r = await fetch('community/' + entry.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('Could not load that entry.'); const o = await r.json();
+    const base = 'community/' + entry.file.replace(/[^/]+$/, '');
+    // pictures are stored as files next to the package; turn them back into embedded data for import
+    const fix = async (art) => { if (art && art.src && !/^data:/.test(art.src)) art.src = await toData(base + art.src); };
+    for (const c of o.cards || []) { await fix(c.art); if (c.back) await fix(c.back.art); if (c.emblemImg && !/^data:/.test(c.emblemImg)) c.emblemImg = await toData(base + c.emblemImg); }
+    if (o.adventure) await fix(o.adventure.cover);
+    return o;
+  };
+  const toData = async (url) => { const b = await (await fetch(url)).blob(); return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); };
+
+  V.community = async () => {
+    tab('community');
+    const list = h('div', { class: 'com-list' }, h('p', { class: 'muted' }, 'Loading...'));
+    const kind = h('select', {}, h('option', { value: '' }, 'Everything'), h('option', { value: 'adventure' }, 'Adventures'), h('option', { value: 'cards' }, 'Card sets'));
+    const play = h('select', {}, h('option', { value: '' }, 'Played or not'), h('option', { value: 'yes' }, 'Playtested'), h('option', { value: 'no' }, 'Not playtested yet'));
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Fan-made adventures and cards'), h('span', { class: 'grow' }), h('a', { class: 'btn', href: '#/submit' }, 'Submit yours')),
+      h('p', {}, 'Made by fans, credited to their designers, free to play. Read anything here, print it, or add it to your workshop to change it.'),
+      h('div', { class: 'toolbar' }, kind, play), list);
+    let idx; try { idx = await loadIndex(); } catch (e) { list.innerHTML = ''; list.appendChild(h('p', {}, e.message)); return; }
+    const draw = () => {
+      list.innerHTML = '';
+      const items = (idx.entries || []).filter(e => (!kind.value || e.kind === kind.value) && (!play.value || (play.value === 'yes') === !!e.playtested));
+      if (!items.length) { list.appendChild(h('div', { class: 'empty', html: `${svgIcon('open-treasure-chest')}<p>Nothing here yet. Be the first: <a href="#/submit">submit your adventure or cards</a>.</p>` })); return; }
+      items.forEach(e => {
+        const icb = h('div', { class: 'ic', html: e.cover ? '' : svgIcon(e.icon || (e.kind === 'adventure' ? 'treasure-map' : 'skull-crossed-bones')) });
+        if (e.cover) icb.style.backgroundImage = `url("community/${e.cover}")`;
+        list.appendChild(h('div', { class: 'com-item' }, icb, h('div', {},
+          h('h3', {}, h('a', { href: '#/community/' + e.id }, e.title)),
+          h('p', { class: 'small muted', style: 'margin:0 0 6px' }, [`by ${e.author || 'unknown'}`, e.kind === 'adventure' ? 'Adventure' : 'Card set', e.cards ? `${e.cards} cards` : null, e.added].filter(Boolean).join(' · ')),
+          e.summary ? h('p', { style: 'margin:0 0 6px' }, e.summary) : null,
+          h('div', { class: 'row' }, e.playtested ? h('span', { class: 'badge green' }, 'Playtested') : h('span', { class: 'badge grey' }, 'Not playtested yet'), e.example ? h('span', { class: 'badge' }, 'Example')
+            : null))));
+      });
+    };
+    kind.onchange = draw; play.onchange = draw; draw();
+  };
+
+  V.communityItem = async (id) => {
+    tab('community');
+    const status = h('p', { class: 'muted' }, 'Loading...'); view.append(h('div', { class: 'crumbs' }, h('a', { class: 'btn ghost small', href: '#/community' }, '← Fan-made')), status);
+    let e, o; try { const idx = await loadIndex(); e = (idx.entries || []).find(x => x.id === id); if (!e) throw new Error('Not found.'); o = await loadPack(e); } catch (err) { status.textContent = err.message; return; }
+    status.remove(); await R.fontsReady();
+    const cards = o.cards || [];
+    const add = h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await S.importData(o); await A.load(); toast(`Added ${r.adventures ? 'the adventure and ' : ''}${r.cards} cards to your workshop`); } }, 'Add to my workshop');
+    const actions = [add, o.adventure ? h('button', { class: 'btn alt', type: 'button', onclick: () => printBooklet(o.adventure, cards) }, 'Booklet PDF') : null,
+      cards.length ? h('button', { class: 'btn alt', type: 'button', onclick: () => printCards(cards, e.title) }, 'Cards PDF') : null,
+      h('a', { class: 'btn ghost', href: `mailto:${CONTACT}?subject=${encodeURIComponent('Playtest feedback: ' + e.title)}&body=${encodeURIComponent(feedbackBody(e))}` }, 'Send playtest feedback')];
+    const credit = h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, h('strong', {}, e.title), ` by ${e.author || 'unknown'}. `, e.playtested ? 'Playtested. ' : 'Not playtested yet: your feedback helps. ', e.license || 'Shared for free, personal use.'),
+      e.artCredit ? h('p', { class: 'small muted', style: 'margin:6px 0 0' }, 'Art: ' + e.artCredit) : null);
+    if (o.adventure) view.append(credit, readerView(o.adventure, cards, actions));
+    else {
+      const g = h('div', { class: 'gallery' }); cards.forEach(c => { const im = h('img', { alt: c.name, onclick: () => zoomCard(c) }); g.appendChild(im); thumb(c, 'front', 110).then(u => { im.src = u; }); });
+      view.append(credit, h('div', { class: 'panel' }, h('h1', {}, e.title), e.summary ? h('p', {}, e.summary) : null, g), h('div', { class: 'panel row' }, ...actions));
+    }
+  };
+  const feedbackBody = (e) => `Fan-made entry: ${e.title} (by ${e.author})\n\nPlayers and mode:\nHow long it took:\nWho won, or did you beat it:\nWhat worked:\nWhat felt off (cards, tests, rules):\nAnything unclear:\n`;
+
+  V.submit = async (params) => {
+    tab('submit');
+    const advSel = h('select', {}, h('option', { value: '' }, 'Choose...'), ...A.adventures.map(a => h('option', { value: 'a:' + a.id, selected: params.get('adv') === a.id }, 'Adventure: ' + (a.title || 'Untitled'))),
+      ...[...new Set(A.cards.map(c => c.set).filter(Boolean))].map(s => h('option', { value: 's:' + s }, 'Card set: ' + s)));
+    const name = h('input', { type: 'text', placeholder: 'How you want to be credited' });
+    const art = h('input', { type: 'text', placeholder: 'e.g. my own photos, public domain from Wikimedia Commons' });
+    const tested = h('select', {}, ...['Not yet', 'Once', '2 or 3 times', 'Many times'].map(t => h('option', {}, t)));
+    const notes = h('textarea', { rows: 3, placeholder: 'Anything I should know' });
+    const ok1 = h('input', { type: 'checkbox' }), ok2 = h('input', { type: 'checkbox' }), ok3 = h('input', { type: 'checkbox' });
+    const dl = h('button', { class: 'btn', type: 'button' }, 'Download submission file');
+    let lastTitle = '';
+    dl.onclick = async () => {
+      if (!advSel.value) return toast('Choose what to submit');
+      if (!name.value.trim()) return toast('Add the name to credit');
+      if (!(ok1.checked && ok2.checked && ok3.checked)) return toast('Please tick the three boxes');
+      const [k, v] = [advSel.value.slice(0, 1), advSel.value.slice(2)];
+      const pack = k === 'a' ? await S.packageFor({ adventureId: v }) : await S.packageFor({ cardIds: A.cards.filter(c => c.set === v).map(c => c.id), title: v });
+      pack.submission = { credit: name.value.trim(), artCredit: art.value.trim(), playtested: tested.value, notes: notes.value.trim(), agreed: true, date: new Date().toISOString().slice(0, 10) };
+      lastTitle = pack.title; S.download(pack, `submission-${S.slug(pack.title)}.fang.json`);
+      mail.href = `mailto:${CONTACT}?subject=${encodeURIComponent('Fortune and Glory submission: ' + pack.title)}&body=${encodeURIComponent(`Hi Ivan,\n\nAttached is my submission for the Fortune and Glory fan-made section.\n\nTitle: ${pack.title}\nCredit as: ${name.value.trim()}\nArt: ${art.value.trim() || '-'}\nPlaytested: ${tested.value}\n\nNotes: ${notes.value.trim() || '-'}\n\n(Remember to attach the file you just downloaded.)\n`)}`;
+      mail.hidden = false; toast('File downloaded. Now attach it to an email.');
+    };
+    const mail = h('a', { class: 'btn', hidden: true }, 'Open an email to ' + CONTACT);
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Submit your adventure or cards')),
+      h('div', { class: 'panel parch' }, h('p', {}, 'Fan-made adventures and cards can be published in the Fan-made section, credited to you, for every fan to read, print and play. Submissions are sent by email and reviewed by hand before they go up.'),
+        h('ol', { class: 'steps' },
+          h('li', {}, h('strong', {}, 'Build it here. '), 'Make your cards and, if it is a full adventure, write it in the Adventures section and add your cards to it. Give your cards a set name if you are sending cards only.'),
+          h('li', {}, h('strong', {}, 'Download a submission file. '), 'Use the form below. It packs your adventure, its cards and your pictures into one file ending in .fang.json.'),
+          h('li', {}, h('strong', {}, 'Email it. '), 'Attach the file to an email to ', h('a', { href: 'mailto:' + CONTACT }, CONTACT), '. The button below fills in the subject and details for you; you still need to attach the file.'),
+          h('li', {}, h('strong', {}, 'Wait for the review. '), 'I read every submission, check the cards print correctly, and reply if anything needs changing. Accepted entries appear under Fan-made with your name.'))),
+      h('div', { class: 'panel' }, h('h2', {}, 'Make your submission file'),
+        field('What are you submitting?', advSel, A.adventures.length || A.cards.length ? null : 'You have nothing in your workshop yet.'),
+        field('Credit me as', name), field('Where the pictures come from', art), field('How many times has it been played?', tested), field('Notes for the reviewer', notes),
+        h('label', { class: 'check' }, ok1, 'This is my own work, or I have permission from everyone who made it.'),
+        h('label', { class: 'check' }, ok2, 'The pictures are mine, public domain, or used with permission, and none are copied from official card illustrations.'),
+        h('label', { class: 'check' }, ok3, 'I agree it can be published for free on this site with my name, and edited for layout or typos.'),
+        h('div', { class: 'row' }, dl, mail)),
+      h('div', { class: 'panel' }, h('h2', {}, 'Before you send'), h('ul', { class: 'checklist' },
+        h('li', {}, 'Play it at least once. Untested entries are welcome but are marked "Not playtested yet".'),
+        h('li', {}, 'Print one sheet and check it at actual size: text readable, nothing cut off.'),
+        h('li', {}, 'Keep files reasonable: the email should be under 20 MB. Large photos are shrunk automatically when you upload them.'),
+        h('li', {}, 'Write tests and rules in the game\'s own terms so players can follow them without asking you.'))));
+  };
+
+  /* guide */
+  V.guide = async () => {
+    tab('guide'); await R.fontsReady();
+    const dice = numSel(3, 1, 10), target = numSel(5, 2, 6, '+'), need = numSel(2, 1, 6, ' X');
+    const out = h('div', { class: 'odds-out' }); const sug = h('p', { class: 'muted' });
+    const tbl = h('div', { style: 'overflow-x:auto' });
+    const calc = () => {
+      const p = FG.odds.pass(+dice.value, +target.value, +need.value);
+      out.textContent = FG.odds.pct(p) + ' to pass';
+      const p3 = FG.odds.pass(3, +target.value, +need.value); sug.textContent = `An average hero rolls about 3 dice. At 3 dice this test passes ${FG.odds.pct(p3)} of the time, which suits about ${FG.odds.glory(p3)} Glory.`;
+      let html = `<table class="odds"><tr><th>Dice</th>${[1, 2, 3, 4, 5].map(n => `<th>${n} X</th>`).join('')}</tr>`;
+      for (let d = 1; d <= 8; d++) html += `<tr><th>${d}</th>${[1, 2, 3, 4, 5].map(n => `<td>${FG.odds.pct(FG.odds.pass(d, +target.value, n))}</td>`).join('')}</tr>`;
+      tbl.innerHTML = html + '</table>';
+    };
+    [dice, target, need].forEach(s => s.onchange = calc);
+    const sec = (id, title, ...body) => h('section', { class: 'panel', id }, h('h2', {}, title), ...body);
+    const P = (t) => h('p', { html: B.md(t) });
+    const anat = (type, side, text) => { const c = FG.newCard(type); const cv = R.canvas(c, side || 'front', 110); return h('div', { class: 'anat' + (FG.TYPES[type].size !== 'poker' ? ' w' : '') }, cv, h('div', {}, h('h3', {}, FG.TYPES[type].label + (side === 'back' ? ' (cliffhanger side)' : '')), ...text.map(P))); };
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Design guide')),
+      h('nav', { class: 'guide-nav' }, ...[['g-start', 'Getting started'], ['g-cards', 'Card types'], ['g-tests', 'Tests and odds'], ['g-adv', 'Writing adventures'], ['g-print', 'Printing'], ['g-art', 'Pictures']].map(([i, t]) => h('a', { class: 'btn alt small', href: '#/guide', onclick: (e) => { e.preventDefault(); document.getElementById(i).scrollIntoView({ behavior: 'smooth' }); } }, t))),
+      sec('g-start', 'Getting started',
+        P('Everything you make is saved in this browser. Nothing is uploaded unless you choose to submit it. Use **Download backup** on the Home page to keep a copy or move to another device.'),
+        P('Start with a **card set** name for every card you make for one project, for example *The Snows of Nepal*. The set name is printed small on each card and lets you filter, print and export the set together.'),
+        P('In rules text you can write **bold** with double stars, *italic* with single stars, {combat}, {agility}, {cunning} and {lore} for coloured skill words, and {x} for a success mark.')),
+      sec('g-cards', 'Card types',
+        anat('danger', 'front', ['The heart of every adventure. The danger side shows the Glory earned, a line of flavour and one or more tests joined by **or** (hero chooses) or **and** (pass all). You can offer a fight instead, either against a card drawn from a deck or against an enemy printed right on the card.', 'Keywords matter: other cards refer to them (Chase, Trap, Animal, Underground). Put **Danger** first.']),
+        anat('danger', 'back', ['Players only see this side after failing the danger. It is resolved on their next turn, and failing it knocks the hero out, so it should feel tense but fair. Cliffhangers usually give slightly more Glory than their danger.']),
+        anat('artifact', null, ['The treasure. Its title starts with "The" and reads together with the adventure card beside it: *The Jade Idol of the Sunken Monastery*. The coin shows its Fortune value when sold. The side icons mark it as a Relic, Armor, Weapon or Temple; temple artifacts carry Fortune coins on the temple and an escape test for when it collapses.']),
+        anat('adventure', null, ['Pairs with an artifact. Its title starts with "of". The shield is the danger value: how many dangers must be overcome to recover the artifact. The side icons are Myth, Fate, Magik and Death, which other cards refer to. The colour text sets the scene and the strip at the bottom holds the special adventure rules.']),
+        anat('villain', null, ['Villains race the heroes for artifacts using Search, and fight one round at a time with Combat. Give each villain one ability that changes how heroes play around them.']),
+        anat('enemy', null, ['Enemies are fought to the finish. The first keyword is the enemy type. The escape test at the bottom lets a hero run instead. A good starting point is fight dice equal to wounds plus one, and Glory equal to wounds.']),
+        P('**Events** are kept in hand and played any time unless marked *Play immediately*. **Villain events** move the vile organisation forward. **City** cards can be events, secrets (red ! icon, kept in hand) or dangers. **Gear** and **Allies** cost 5 Glory in a city and give skill bonuses; allies can desert on a failed Loyalty test. **Common items** show their own price. **Personal missions** are private goals with a permanent reward. **Hero sheets** are full characters with four skills, wounds, defense and up to five abilities.')),
+      sec('g-tests', 'Tests and odds',
+        P('A test names a skill, a target number and the successes needed. The hero rolls dice equal to their skill. Every die at or above the target is a success, and as long as a roll scores at least one success the hero rolls again. The test passes once the successes add up.'),
+        P('That reroll rule makes tests easier than they look, so check the odds before you set the Glory.'),
+        h('div', { class: 'panel parch' }, h('div', { class: 'row' }, field('Dice rolled', dice), field('Target', target), field('Successes needed', need)), out, sug, tbl),
+        P('**Sneak tests** work differently: the player picks a number, rolls dice equal to the Search value, and fails if any die shows that number. With 3 Search dice a sneak test passes 58% of the time; with 5 it is 40%.')),
+      sec('g-adv', 'Writing adventures',
+        P('**Start with one twist.** A good fan adventure changes one big thing about the normal game: a hidden artifact found through clues, a villain who hunts the heroes, a race against a timer. Everything else should support that twist.'),
+        P('**Write setup as changes.** Players already know normal setup. List only what is different, in the order they should do it.'),
+        P('**Name things exactly.** Say "draw an Enemies card" or "move the Villain Track 1 space", using the names printed on the components, so nobody has to guess.'),
+        P('**Give an end.** Every adventure needs a clear victory and, for cooperative games, a clear defeat.'),
+        P('**Use dice tables** for random events, capture charts and plot twists. Six rows on a D6 is the classic shape; ranges like 2-3 let you weight common results.'),
+        P('**Playtest.** Play it once solo before you share it. Most problems show up in the first game.')),
+      sec('g-print', 'Printing',
+        P('Print PDFs at **100% or actual size**, never "fit to page". Cards come out at standard size (63.5 by 88.9 mm) so they sleeve with the originals. Artifact and adventure cards are landscape at the same size. Hero sheets print one per page.'),
+        P('For cards with backs, print double-sided and flip on the **long edge**. The back pages are mirrored so each back lands behind its front. If your printer shifts, print the fronts only and glue them onto the backs.'),
+        P('Crop marks sit outside the grid, and cards share edges, so one straight cut separates two cards. A paper trimmer and 200 to 250 gsm card stock work well.')),
+      sec('g-art', 'Pictures',
+        P('Use your own photos and artwork, public domain pictures (Wikimedia Commons, old pulp magazine covers whose copyright has expired, government archives), or pictures you have permission to use. Do not reuse the illustrations from official cards in submissions.'),
+        P('Every card takes its own picture, and every card can also have its own back picture. The deck backs used for printing can be changed for the whole deck under Cards, "Card backs used when printing".'),
+        P('Upload a picture, then use the zoom and position sliders to frame it. Pictures are shrunk to a sensible size when uploaded. When there is no picture, the card shows a sunburst with an icon, which also prints well.')));
+    calc();
+  };
+
+  V.about = () => {
+    tab('about');
+    view.append(h('div', { class: 'panel parch reader' },
+      h('h1', {}, 'About'),
+      h('p', {}, 'A free fan project for players of Fortune and Glory: The Cliffhanger Game. The game has a generous fan community that has made new dangers, villains, heroes and whole expansions for years. This workshop makes that easier: design cards and adventures in your browser, print them at home, and share them.'),
+      h('h2', {}, 'Credits'),
+      h('p', {}, 'Fortune and Glory: The Cliffhanger Game was designed by Jason C. Hill and published by Flying Frog Productions. This site is not affiliated with or endorsed by Flying Frog Productions. Card frames, backs and symbols come from the official cards and the fan community templates, used for non-commercial fan content in the same way fans have shared new cards for years. They remain the property of Flying Frog Productions, and will be removed on request.'),
+      h('p', { html: 'Icons from <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Fonts: Alfa Slab One, Rye, Oswald, Crimson Pro, IM Fell English and Cinzel, under the SIL Open Font License. PDFs are made with jsPDF.' }),
+      h('p', {}, 'Fan-made entries belong to their designers and are credited on each page.'),
+      h('h2', {}, 'Contact'),
+      h('p', { html: `Made by <a href="https://boardgamegeek.com/profile/slyfoxbgg">Ivan</a>. Questions, ideas, bugs and submissions: <a href="mailto:${CONTACT}">${CONTACT}</a>.` }),
+      h('p', { html: 'More tools for skirmish and adventure games at <a href="https://skirmishgames.app">skirmishgames.app</a>.' })));
+  };
+
+  /* ---------- router ---------- */
+  const route = async () => {
+    const raw = location.hash.replace(/^#\/?/, ''); const [path, qs] = raw.split('?'); const params = new URLSearchParams(qs || '');
+    const parts = path.split('/').filter(Boolean);
+    view.innerHTML = ''; window.scrollTo(0, 0);
+    try {
+      if (!parts.length) V.home();
+      else if (parts[0] === 'cards' && parts[1] === 'new') V.newCard({ adv: params.get('adv'), set: params.get('set'), author: params.get('author') });
+      else if (parts[0] === 'cards') V.cards();
+      else if (parts[0] === 'card') await V.card(parts[1], params);
+      else if (parts[0] === 'adventures' && parts[1] === 'new') await V.newAdventure();
+      else if (parts[0] === 'adventures') V.adventures();
+      else if (parts[0] === 'adventure') await V.adventure(parts[1]);
+      else if (parts[0] === 'read') V.read(parts[1]);
+      else if (parts[0] === 'community' && parts[1]) await V.communityItem(parts[1]);
+      else if (parts[0] === 'community') await V.community();
+      else if (parts[0] === 'submit') await V.submit(params);
+      else if (parts[0] === 'guide') await V.guide();
+      else if (parts[0] === 'about') V.about();
+      else V.home();
+    } catch (e) { console.error(e); view.appendChild(h('p', {}, 'Something went wrong: ' + e.message)); }
+    view.focus({ preventScroll: true });
+  };
+  window.addEventListener('hashchange', route);
+
+  (async () => {
+    try {
+      await A.load();
+      const p = await S.setting('paper'); if (p) A.paper = p;
+      const bk = await S.setting('backs'); if (bk) { R.customBacks = bk; await Promise.all(Object.values(bk).map(R.loadImage)); }
+      if (!(await S.setting('seeded')) && !A.cards.length && !A.adventures.length) {
+        const s = FG.sample(); for (const c of s.cards) await S.put('cards', c); await S.put('adventures', s.adventure); await S.setting('seeded', true); await A.load();
+      }
+    } catch (e) { console.error(e); toast('Browser storage is not available, so work will not be saved.'); }
+    await R.fontsReady(); thumbs.clear();
+    route();
+    document.title = document.title; window.FG_READY = true;
+  })();
+})();

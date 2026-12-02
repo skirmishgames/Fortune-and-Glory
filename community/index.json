@@ -1,0 +1,20 @@
+{
+  "updated": "2026-12-02",
+  "entries": [
+    {
+      "id": "the-crowe-expedition",
+      "title": "The Crowe Expedition",
+      "author": "Workshop example",
+      "kind": "adventure",
+      "summary": "Rescue a lost professor from the Himalayas before the Nazis find him. Example entry that shows how fan-made adventures look.",
+      "cards": 8,
+      "added": "2026-12-02",
+      "updated": "2026-12-02",
+      "playtested": false,
+      "example": true,
+      "artCredit": "No pictures, placeholder icons only",
+      "icon": "mountain-climbing",
+      "file": "the-crowe-expedition/package.json"
+    }
+  ]
+}
