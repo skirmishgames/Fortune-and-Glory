@@ -402,6 +402,19 @@
     draw(); return wrap;
   };
 
+  const playtestEditor = (a, save) => {
+    a.playtest = ptOf(a); if (!a.version) a.version = '1.0';
+    const ver = h('input', { type: 'text', value: a.version, style: 'max-width:120px' }); ver.oninput = () => { a.version = ver.value; save(); };
+    const st = h('select', {}, h('option', { value: 'needs', selected: a.playtest.status !== 'playtested' }, 'Needs playtest'), h('option', { value: 'playtested', selected: a.playtest.status === 'playtested' }, 'Playtested'));
+    st.onchange = () => { a.playtest.status = st.value; save(); };
+    const fb = h('input', { type: 'number', min: 0, max: 99, value: a.playtest.feedback || 0 }); fb.oninput = () => { a.playtest.feedback = +fb.value; if (a.playtest.feedback >= PT_NEEDED) { a.playtest.status = 'playtested'; st.value = 'playtested'; } save(); };
+    const focus = listEditor(a.playtest.focus, (it, i, set) => { const t = h('input', { type: 'text', value: it, placeholder: 'e.g. Is the villain too strong with 2 heroes?' }); t.oninput = () => set(t.value); return t; }, () => '', '+ Add a question', save, 10);
+    return h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Playtesting'),
+      h('p', { class: 'hint' }, `New adventures start at version 1.0 and need playtesting. After ${PT_NEEDED} playtest reports they count as Playtested. Bump the version (1.1, 1.2) each time you change the rules after feedback.`),
+      h('div', { class: 'row' }, field('Version', ver), field('Status', st), field('Reports received', fb)),
+      h('span', { class: 'f-label' }, 'What should playtesters pay attention to?'), focus);
+  };
+
   V.adventure = async (id) => {
     tab('adventures');
     const a = A.adventures.find(x => x.id === id); if (!a) { view.append(h('p', {}, 'Adventure not found.')); return; }
@@ -468,13 +481,36 @@
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Winning and losing'), txt('victory', 'Victory', 3), txt('defeat', 'Defeat', 3)),
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'New cards'), cardsBox),
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Designer notes'), txt('notes', 'Notes, playtest history, thanks', 4)),
+      playtestEditor(a, save),
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Booklet preview'), h('button', { class: 'btn alt small', type: 'button', onclick: preview }, 'Show pages'), pages));
+  };
+
+  /* Playtesting: status tag, what to test, and a feedback email */
+  const PT_NEEDED = 3;
+  const ptOf = (a) => Object.assign({ status: 'needs', feedback: 0, focus: [] }, (a && a.playtest) || {});
+  const ptBadge = (a) => { const p = ptOf(a); return p.status === 'playtested' ? h('span', { class: 'badge green' }, 'Playtested') : h('span', { class: 'badge red' }, 'Needs playtest'); };
+  const feedbackHref = (title, version, focus, author) => {
+    const qs = (focus || []).filter(Boolean).map((f, i) => `${i + 1}. ${f}\n   Answer:\n`).join('\n');
+    const body = `Adventure: ${title}${version ? ' (version ' + version + ')' : ''}${author ? '\nDesigner: ' + author : ''}\n\nNumber of heroes:\nMode (cooperative, solo, competitive):\nHeroes used:\nHow long it took:\nResult (won or lost, and how):\n\n` +
+      (qs ? `WHAT TO TEST\n${qs}\n` : '') + `ANYTHING ELSE\nRules that were unclear:\nCards that felt too strong or too weak:\nTypos or printing problems:\nWould you play it again?\n`;
+    return `mailto:${CONTACT}?subject=${encodeURIComponent(`Playtest feedback: ${title}${version ? ' v' + version : ''}`)}&body=${encodeURIComponent(body)}`;
+  };
+  const playtestPanel = (a) => {
+    const p = ptOf(a); const left = Math.max(0, PT_NEEDED - (p.feedback || 0));
+    return h('div', { class: 'panel playtest' },
+      h('div', { class: 'row' }, ptBadge(a), a.version ? h('span', { class: 'badge grey' }, 'Version ' + a.version) : null,
+        h('span', { class: 'small muted' }, p.status === 'playtested' ? `Played and reported on ${p.feedback || PT_NEEDED} times.` : `${p.feedback || 0} of ${PT_NEEDED} playtest reports so far. ${left} more to go.`)),
+      p.status !== 'playtested' ? h('p', { style: 'margin:10px 0 6px' }, 'This adventure has not been tested enough yet. Play it, then tell the designer how it went. ', h('strong', {}, `It becomes Playtested after ${PT_NEEDED} reports.`)) : null,
+      p.focus.filter(Boolean).length ? h('div', {}, h('h3', { style: 'margin:10px 0 6px' }, 'What to pay attention to'), h('ul', { class: 'checklist' }, ...p.focus.filter(Boolean).map(f => h('li', {}, f)))) : null,
+      h('a', { class: 'btn', href: feedbackHref(a.title, a.version, p.focus, a.author) }, 'Send playtest feedback'),
+      h('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Opens an email to ' + CONTACT + ' with the questions filled in.'));
   };
 
   /* Reader used by your own adventures and fan-made ones */
   const readerView = (a, cards, actions) => {
     const wrap = h('div', { class: 'reader' });
     wrap.appendChild(h('div', { class: 'panel parch', html: B.html(a, cards) }));
+    wrap.appendChild(playtestPanel(a));
     if (cards.length) {
       const g = h('div', { class: 'gallery' });
       cards.forEach(c => { const im = h('img', { alt: c.name, title: c.name, onclick: () => zoomCard(c) }); g.appendChild(im); thumb(c, 'front', 110).then(u => { im.src = u; }); });
@@ -509,7 +545,7 @@
     tab('community');
     const list = h('div', { class: 'com-list' }, h('p', { class: 'muted' }, 'Loading...'));
     const kind = h('select', {}, h('option', { value: '' }, 'Everything'), h('option', { value: 'adventure' }, 'Adventures'), h('option', { value: 'cards' }, 'Card sets'));
-    const play = h('select', {}, h('option', { value: '' }, 'Played or not'), h('option', { value: 'yes' }, 'Playtested'), h('option', { value: 'no' }, 'Not playtested yet'));
+    const play = h('select', {}, h('option', { value: '' }, 'Played or not'), h('option', { value: 'yes' }, 'Playtested'), h('option', { value: 'no' }, 'Needs playtest'));
     view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Fan-made adventures and cards'), h('span', { class: 'grow' }), h('a', { class: 'btn', href: '#/submit' }, 'Submit yours')),
       h('p', {}, 'Made by fans, credited to their designers, free to play. Read anything here, print it, or add it to your workshop to change it.'),
       h('div', { class: 'toolbar' }, kind, play), list);
@@ -525,8 +561,8 @@
           h('h3', {}, h('a', { href: '#/community/' + e.id }, e.title)),
           h('p', { class: 'small muted', style: 'margin:0 0 6px' }, [`by ${e.author || 'unknown'}`, e.kind === 'adventure' ? 'Adventure' : 'Card set', e.cards ? `${e.cards} cards` : null, e.added].filter(Boolean).join(' · ')),
           e.summary ? h('p', { style: 'margin:0 0 6px' }, e.summary) : null,
-          h('div', { class: 'row' }, e.playtested ? h('span', { class: 'badge green' }, 'Playtested') : h('span', { class: 'badge grey' }, 'Not playtested yet'), e.example ? h('span', { class: 'badge' }, 'Example')
-            : null))));
+          h('div', { class: 'row' }, e.playtested ? h('span', { class: 'badge green' }, 'Playtested') : h('span', { class: 'badge red' }, 'Needs playtest'), e.version ? h('span', { class: 'badge grey' }, 'v' + e.version) : null,
+            !e.playtested && e.feedback ? h('span', { class: 'small muted' }, `${e.feedback} of ${PT_NEEDED} reports`) : null, e.example ? h('span', { class: 'badge' }, 'Example') : null))));
       });
     };
     kind.onchange = draw; play.onchange = draw; draw();
@@ -541,8 +577,8 @@
     const add = h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await S.importData(o); await A.load(); toast(`Added ${r.adventures ? 'the adventure and ' : ''}${r.cards} cards to your workshop`); } }, 'Add to my workshop');
     const actions = [add, o.adventure ? h('button', { class: 'btn alt', type: 'button', onclick: () => printBooklet(o.adventure, cards) }, 'Booklet PDF') : null,
       cards.length ? h('button', { class: 'btn alt', type: 'button', onclick: () => printCards(cards, e.title) }, 'Cards PDF') : null,
-      h('a', { class: 'btn ghost', href: `mailto:${CONTACT}?subject=${encodeURIComponent('Playtest feedback: ' + e.title)}&body=${encodeURIComponent(feedbackBody(e))}` }, 'Send playtest feedback')];
-    const credit = h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, h('strong', {}, e.title), ` by ${e.author || 'unknown'}. `, e.playtested ? 'Playtested. ' : 'Not playtested yet: your feedback helps. ', e.license || 'Shared for free, personal use.'),
+      o.adventure ? null : h('a', { class: 'btn ghost', href: feedbackHref(e.title, e.version, e.focus, e.author) }, 'Send playtest feedback')];
+    const credit = h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, h('strong', {}, e.title), ` by ${e.author || 'unknown'}. `, e.playtested ? 'Playtested. ' : 'Needs playtesting: your feedback helps. ', e.license || 'Shared for free, personal use.'),
       e.artCredit ? h('p', { class: 'small muted', style: 'margin:6px 0 0' }, 'Art: ' + e.artCredit) : null);
     if (o.adventure) view.append(credit, readerView(o.adventure, cards, actions));
     else {
@@ -550,7 +586,6 @@
       view.append(credit, h('div', { class: 'panel' }, h('h1', {}, e.title), e.summary ? h('p', {}, e.summary) : null, g), h('div', { class: 'panel row' }, ...actions));
     }
   };
-  const feedbackBody = (e) => `Fan-made entry: ${e.title} (by ${e.author})\n\nPlayers and mode:\nHow long it took:\nWho won, or did you beat it:\nWhat worked:\nWhat felt off (cards, tests, rules):\nAnything unclear:\n`;
 
   V.submit = async (params) => {
     tab('submit');

@@ -377,10 +377,10 @@
     if (c.activate) { ctx.beginPath(); ctx.arc(650, 666, 30, 0, Math.PI * 2); ctx.fillStyle = '#4f8a3a'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#e9f5d9'; ctx.stroke(); R.icon(ctx, 'lightning-arc', 630, 646, 40, '#ffffff'); }
     const bon = (c.bonuses || []).filter(b => b && b.skill && b.value);
     const loy = deck === 'ally' && c.loyalty != null && c.loyalty !== '';
-    const fl = bottomFlavour(ctx, c.flavour, box, 0, 0);
+    const fl = loy ? (c.flavour ? (bottomFlavour(ctx, c.flavour, { x: box.x + 96, y: box.y, w: box.w - 96, h: box.h }, 0, 0), 92) : 92) : bottomFlavour(ctx, c.flavour, box, 0, 0);
     const list = deck === 'ally' ? [c.immobile ? { kind: 'head', text: 'IMMOBILE', size: 40, color: '#5a3a12' } : null, bon.length ? { kind: 'bonus', items: bon } : null, body(c.text, 34)]
       : [c.immobile ? { kind: 'head', text: 'IMMOBILE', size: 40, color: '#5a3a12' } : null, body(c.text, 33), bon.length ? { kind: 'bonus', items: bon } : null];
-    blocks(ctx, list, { x: box.x + (loy ? 44 : 0), y: box.y + 4, w: box.w - (c.activate ? 50 : 0) - (loy ? 44 : 0), h: box.h - fl - 4 }, fl ? 'top' : 'middle');
+    blocks(ctx, list, { x: box.x, y: box.y + 4, w: box.w - (c.activate ? 50 : 0), h: box.h - fl - 4 }, fl ? 'top' : 'middle');
     if (loy) {
       line(ctx, 'LOYALTY', 100, 912, 130, { size: 32, family: OSW, weight: 700, color: '#1e140a', align: 'left' });
       ctx.beginPath(); ctx.arc(126, 958, 31, 0, Math.PI * 2); const g = ctx.createRadialGradient(118, 948, 2, 126, 958, 31); g.addColorStop(0, '#a77ad6'); g.addColorStop(1, '#3e1d6b'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140a20'; ctx.stroke();

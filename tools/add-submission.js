@@ -10,6 +10,8 @@
     --id slug            choose the folder name
     --dry                check only, write nothing
 
+  node tools/add-submission.js --feedback <id> [--version 1.1]
+      record one playtest report; at 3 reports the entry becomes Playtested
   node tools/add-submission.js --remove <id>
   node tools/add-submission.js --list
 
@@ -32,6 +34,15 @@ const slug = (s) => String(s || 'untitled').toLowerCase().normalize('NFKD').repl
 const fail = (m) => { console.error('Error: ' + m); process.exit(1); };
 
 if (opt('--list')) { loadIndex().entries.forEach(e => console.log(`${e.id}  ${e.kind}  "${e.title}" by ${e.author}${e.playtested ? '  [playtested]' : ''}`)); process.exit(0); }
+if (opt('--feedback')) {
+  const id = opt('--feedback'); const ix = loadIndex(); const e = ix.entries.find(x => x.id === id); if (!e) fail('No entry ' + id);
+  const pf = path.join(COM, e.file); const pk = JSON.parse(fs.readFileSync(pf, 'utf8'));
+  e.feedback = (e.feedback || 0) + 1; if (typeof opt('--version') === 'string') e.version = opt('--version');
+  if (e.feedback >= 3) e.playtested = true;
+  if (pk.adventure) { pk.adventure.playtest = Object.assign({ focus: [] }, pk.adventure.playtest || {}, { feedback: e.feedback, status: e.playtested ? 'playtested' : 'needs' }); if (e.version) pk.adventure.version = e.version; fs.writeFileSync(pf, JSON.stringify(pk)); }
+  e.updated = new Date().toISOString().slice(0, 10); saveIndex(ix);
+  console.log(`${e.title}: ${e.feedback} report(s)${e.playtested ? ', now Playtested' : ', needs ' + (3 - e.feedback) + ' more'}${e.version ? ', version ' + e.version : ''}.`); process.exit(0);
+}
 if (opt('--remove')) {
   const id = opt('--remove'); const ix = loadIndex(); const n = ix.entries.length; ix.entries = ix.entries.filter(e => e.id !== id);
   if (ix.entries.length === n) fail('No entry ' + id); saveIndex(ix);
@@ -90,7 +101,11 @@ const entry = {
   id, title, author, kind: pack.kind,
   summary: typeof opt('--summary') === 'string' ? opt('--summary') : (adventure && adventure.tagline) || o.summary || '',
   cards: cards.length, added: (existing && existing.added) || new Date().toISOString().slice(0, 10), updated: new Date().toISOString().slice(0, 10),
-  playtested: !!opt('--playtested'), example: !!opt('--example') || undefined,
+  playtested: !!opt('--playtested') || !!(adventure && adventure.playtest && adventure.playtest.status === 'playtested'),
+  feedback: (existing && existing.feedback) || (adventure && adventure.playtest && adventure.playtest.feedback) || 0,
+  version: (adventure && adventure.version) || (existing && existing.version) || '1.0',
+  focus: (adventure && adventure.playtest && adventure.playtest.focus || []).filter(Boolean),
+  example: !!opt('--example') || undefined,
   artCredit: sub.artCredit || undefined, icon: adventure ? adventure.coverIcon : undefined, cover: cover || undefined,
   file: `${id}/package.json`
 };

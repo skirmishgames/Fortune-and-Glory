@@ -123,6 +123,8 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); v
 .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #2a1a0a; }
 .badge.green { background: #4f7d3a; color: #fff; }
 .badge.grey { background: var(--line); color: var(--ink); }
+.badge.red { background: #9e1a10; color: #fff; }
+.playtest { border-left: 6px solid #9e1a10; }
 
 /* lists inside forms */
 .list-item { border: 1px dashed var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; background: rgba(255,255,255,.12); }

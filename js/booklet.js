@@ -63,6 +63,13 @@
       para('Print the card sheets from the workshop at 100% (actual size).', { italic: true, size: 3.6 });
     }
     if (a.notes) { h2('Designer notes'); para(a.notes); }
+    const pt = a.playtest || {};
+    if (pt.status !== 'playtested' && (pt.focus || []).filter(Boolean).length) {
+      h2('Playtesting');
+      para(`This is version **${a.version || '1.0'}** and it still needs playtesting. Please pay attention to:`);
+      pt.focus.filter(Boolean).forEach(f => para('\u2022  ' + f, { indent: 4, after: 1 }));
+      para('Send your report to **skirmishgames.app@gmail.com**, or use the feedback button on the adventure page at fang.skirmishgames.app.', { italic: true, size: 3.7 });
+    }
     return out;
   };
 
@@ -80,7 +87,7 @@
     if (a.tagline) { const T = R.layout(ctx, a.tagline, W - 50, { size: 5, family: F.fell, italic: true, lh: 1.2 }); R.drawLayout(ctx, T, 25, y, W - 50, { align: 'center' }); y += T.h + 6; }
     const bx = 30, bw = W - 60, bh = 34; const by = Math.min(y, H - bh - 26);
     R.parchment(ctx, bx, by, bw, bh, seed + 5, { torn: true, shadow: true, base: '#f1e2bb', burn: 0.25 });
-    const meta = [['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty], ['Needs', (a.components || []).join(', ')], ['Designer', a.author]].filter(m => m[1]);
+    const meta = [['Version', a.version], ['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty], ['Needs', (a.components || []).join(', ')], ['Designer', a.author]].filter(m => m[1]);
     meta.forEach(([k, v], i) => {
       const yy = by + 5 + i * (bh - 8) / Math.max(5, meta.length - 1);
       R.line(ctx, k.toUpperCase(), bx + 30, yy, 26, { size: 3.2, family: F.ban, weight: 700, color: RED, align: 'right' });
@@ -124,7 +131,7 @@
   B.html = (a, cards) => {
     const p = (t) => t ? `<p>${B.md(t)}</p>` : '';
     let h = `<header class="adv-head"><p class="kicker">A Fortune and Glory fan adventure</p><h1>${esc(a.title)}</h1>${a.tagline ? `<p class="tagline">${B.md(a.tagline)}</p>` : ''}
-      <dl class="meta">${[['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty], ['Needs', (a.components || []).join(', ')], ['Designer', a.author]].filter(m => m[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>`;
+      <dl class="meta">${[['Version', a.version],['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty], ['Needs', (a.components || []).join(', ')], ['Designer', a.author]].filter(m => m[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>`;
     if (a.story) h += `<section><h2>The story</h2><p class="story">${B.md(a.story)}</p></section>`;
     const steps = (a.setup || []).filter(Boolean); if (steps.length) h += `<section><h2>Setup</h2><ol>${steps.map(s => `<li>${B.md(s)}</li>`).join('')}</ol></section>`;
     const rules = (a.rules || []).filter(r => r && (r.title || r.text)); if (rules.length) h += `<section><h2>Special rules</h2>${rules.map(r => `${r.title ? `<h3>${esc(r.title)}</h3>` : ''}${p(r.text)}`).join('')}</section>`;
