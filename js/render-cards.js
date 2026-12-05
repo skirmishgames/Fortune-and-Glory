@@ -258,8 +258,6 @@
     const s = R.MMK || 1; R.art(ctx, a, x, y, w, h, icon, seed, { tint });
   };
   const footer = (ctx, c, opt = {}) => {
-    ctx.font = `400 15px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.textBaseline = 'middle';
-    ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), opt.x || 64, opt.y || 1018); ctx.textBaseline = 'alphabetic';
     const sx = opt.sx || 662, sy = opt.sy || 960;
     if (opt.icon !== false) { ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e140a'; ctx.stroke(); R.icon(ctx, c.setIcon || 'compass', sx - 13, sy - 13, 26, '#1e140a'); }
   };
@@ -420,7 +418,6 @@
     line(ctx, 'DEFENSE:', 402, 1003, 150, { size: 34, family: BANG, color: '#fffdf2', stroke: '#0c0703', strokeW: 5, align: 'right' });
     ctx.beginPath(); ctx.arc(428, 1003, 20, 0, Math.PI * 2); ctx.fillStyle = '#c4231a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1a0503'; ctx.stroke();
     line(ctx, String(c.defense || 0), 428, 1006, 30, { size: 30, family: GOUDY, color: '#fff' });
-    ctx.font = `400 15px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), 62, 1030);
   };
   /* ability text: name in red small caps */
   const villainText = (ctx, abil, box) => {
@@ -470,7 +467,6 @@
       ctx.save(); ctx.globalAlpha = 0.92; R.rr(ctx, 70, y, 800, h, 8); ctx.fillStyle = '#efe6b8'; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = '#3a2a10'; ctx.stroke(); ctx.restore();
       drawText(ctx, L, 90, y + 9, 760, { align: 'center' });
     }
-    ctx.font = `400 21px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.textAlign = 'right'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), 1015, 715); ctx.textAlign = 'left';
   };
   T.adventure = (ctx, c) => {
     img(ctx, 'adventure-frame', 0, 0, 1050, 750);
@@ -526,7 +522,6 @@
     [['combat', 873, 940], ['agility', 1112, 938], ['cunning', 980, 1074], ['lore', 1228, 1073]].forEach(([k, x, yy]) => line(ctx, String(sk[k] != null ? sk[k] : 3), x, yy + 4, 70, { size: 66, family: GOUDY, color: '#fffdf2', stroke: '#140a04', strokeW: 7 }));
     line(ctx, String(c.wounds || 6), 1620, 1004, 140, { size: 150, family: '"Alfa Slab One", Georgia, serif', color: '#2a231c', stroke: '#d8c7a5', strokeW: 6 });
     line(ctx, String(c.defense || 0), 1514, 1099, 30, { size: 30, family: GOUDY, color: '#fff' });
-    ctx.font = `400 26px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.85)'; ctx.textAlign = 'right'; ctx.fillText(['Fan-made hero', c.set, c.author].filter(Boolean).join(' · '), 1780, 1185); ctx.textAlign = 'left';
   };
 
   /* ---------- Vile Organization cards: 1200 x 1800 (4 x 6 in), Zeppelin 1800 x 1200 ---------- */
@@ -607,7 +602,7 @@
     });
     return out;
   };
-  const voFooter = (ctx, c, x, y) => { ctx.font = `400 22px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.textBaseline = 'alphabetic'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), x, y); };
+  const voFooter = () => {};
   const voHeader = (ctx, c, title) => {
     img(ctx, 'vo-trident-l', 133, 93, 141, 83); img(ctx, 'vo-trident-r', 937, 93, 141, 83);
     voTitle(ctx, title, 605, 135, 640, 66, '#b0261a', '#1a0805');
@@ -649,7 +644,6 @@
     const hasS = s.search != null && s.search !== '';
     if (hasS) voSearch(ctx, 1690, 1040, s.search, 1);
     voFlow(ctx, voSections(s.sections, { dash: true }), { x: 830, y: 150, w: 860, h: 990 }, { size: 42, narrow: hasS ? [{ from: 930, to: 9999, w: 700 }] : [] });
-    ctx.font = `400 22px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.85)'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), 1480, 1172);
   };
   T.vileBack = (ctx, c, wide) => {
     if (wide) { ctx.save(); ctx.translate(1800, 0); ctx.rotate(Math.PI / 2); }

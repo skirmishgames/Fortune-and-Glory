@@ -436,9 +436,8 @@
 
   /* ---------- portrait layout ---------- */
   const footer = (ctx, c, W, H, opt = {}) => {
-    const t = ['Fan-made', c.set].filter(Boolean).join(' · ');
     ctx.font = `400 1.75px ${F.body}`; ctx.fillStyle = 'rgba(255,240,210,.78)'; ctx.textBaseline = 'middle';
-    ctx.fillText(t, 4, H - 2.05); if (c.author) { ctx.textAlign = 'right'; ctx.fillText(c.author, W - (opt.shuffle ? 8 : 4), H - 2.05); ctx.textAlign = 'left'; }
+    if (c.author) { ctx.textAlign = 'right'; ctx.fillText(c.author, W - (opt.shuffle ? 8 : 4), H - 2.05); ctx.textAlign = 'left'; }
     ctx.textBaseline = 'alphabetic';
     if (opt.shuffle) R.shuffle(ctx, W - 5, H - 2.1, 2.6);
   };
@@ -617,7 +616,6 @@
     R.crate(ctx, 162, 95, 30, 'WOUNDS', c.wounds || 6);
     R.pill(ctx, 150, 124.5, 30, 6.4, '#6b5a3a', '#2e2414');
     R.line(ctx, `DEFENSE: ${c.defense || 0}`, 165, 127.8, 27, { size: 3.6, family: F.ban, weight: 700, color: '#ffe9b0' });
-    ctx.font = `400 2.4px ${F.body}`; ctx.fillStyle = 'rgba(255,240,210,.7)'; ctx.fillText(['Fan-made hero', c.set, c.author].filter(Boolean).join(' · '), 6, H - 3);
   };
 
   /* ---------- deck backs ---------- */
