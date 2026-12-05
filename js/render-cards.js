@@ -485,9 +485,13 @@
     setMark(ctx, c, 980, 705, 22);
     smallCaps(ctx, c.name || '', 115, 560, 680, 88, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 6, letter: 5, align: 'left', hscale: 1.28, shadow: 'rgba(0,0,0,.55)' });
     img(ctx, 'adv-rules', 108, 610, 586, 116);
-    if (c.text) { let s = 31, L; for (; s > 16; s -= 1) { L = layout(ctx, c.text, 540, s, { lh: 1.1 }); if (L.h <= 72) break; } drawText(ctx, L, 133, 621 + (72 - L.h) / 2, 540, { align: 'left' }); }
-    line(ctx, String(c.danger || 3), 920, 628, 90, { size: 100, family: BANG, color: '#fffdf2', stroke: '#2a0c05', strokeW: 9 });
-    ctx.font = `400 21px ${GOUDY}`; ctx.fillStyle = 'rgba(255,248,230,.9)'; ctx.textAlign = 'right'; ctx.fillText(['Fan-made', c.set].filter(Boolean).join(' · '), 1020, 728); ctx.textAlign = 'left';
+    if (c.text) { const BX = 146, BW = 508, BY = 642, BH = 46; let s = 26, L; for (; s > 12; s -= 1) { L = layout(ctx, c.text, BW, s, { lh: 1.08 }); if (L.h <= BH) break; } drawText(ctx, L, BX, BY + (BH - L.h) / 2 + 1, BW, { align: 'left' }); }
+    { /* centre the glyph box on the red shield (shield centre 893, 621) */
+      const t = String(c.danger || 3); ctx.save(); ctx.font = `400 100px ${BANG}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      const m = ctx.measureText(t), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
+      const x = 893 - (r - l) / 2, y = 621 + (a - d) / 2;
+      ctx.lineJoin = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#2a0c05'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fffdf2'; ctx.fillText(t, x, y); ctx.restore();
+    }
   };
 
   /* ---------- hero sheet (1800 x 1200) ---------- */
