@@ -269,7 +269,13 @@
   const art = (ctx, a, x, y, w, h, icon, tint, seed) => {
     const s = R.MMK || 1; R.art(ctx, a, x, y, w, h, icon, seed, { tint });
   };
+  /* the set name, small and spaced, in the dark border at the foot of a card (only when the maker typed one) */
+  const setLine = (ctx, c, x, y, maxW, size, o = {}) => {
+    const t = String(c.set || '').trim(); if (!t) return;
+    R.line(ctx, t.toUpperCase(), x, y, maxW, Object.assign({ size, family: GOUDY, weight: 400, color: 'rgba(240,226,190,.88)', letter: size * 0.14 }, o));
+  };
   const footer = (ctx, c, opt = {}) => {
+    setLine(ctx, c, opt.tx || 375, opt.ty || 1031, opt.tw || 430, 21);
     const sx = opt.sx || 662, sy = opt.sy || 960;
     if (opt.icon !== false) { ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e140a'; ctx.stroke(); R.icon(ctx, c.setIcon || 'compass', sx - 13, sy - 13, 26, '#1e140a'); }
   };
@@ -430,6 +436,7 @@
     line(ctx, 'DEFENSE:', 402, 1003, 150, { size: 34, family: BANG, color: '#fffdf2', stroke: '#0c0703', strokeW: 5, align: 'right' });
     ctx.beginPath(); ctx.arc(428, 1003, 20, 0, Math.PI * 2); ctx.fillStyle = '#c4231a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1a0503'; ctx.stroke();
     line(ctx, String(c.defense || 0), 428, 1006, 30, { size: 30, family: GOUDY, color: '#fff' });
+    setLine(ctx, c, 240, 1032, 340, 20);
   };
   /* ability text: name in red small caps */
   const villainText = (ctx, abil, box) => {
@@ -472,6 +479,7 @@
     line(ctx, String(c.fortune != null && c.fortune !== '' ? c.fortune : '#'), 146, 602, 150, { size: 84, family: BANG, color: '#fffdf2', stroke: '#3a2604', strokeW: 6 });
     smallCaps(ctx, c.name || '', 586, 624, 600, 88, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 6, letter: 5, hscale: 1.28, shadow: 'rgba(0,0,0,.55)' });
     setMark(ctx, c, 976, 666, 22);
+    setLine(ctx, c, 525, 738, 600, 15);
     let txt = c.text || '';
     if (c.temple) txt = `**Temple:** place ${c.templeFortune || 0} Fortune here.${c.escape && c.escape.skill ? ' **Escape:** ' + FG.testText(c.escape) + '.' : ''}${txt ? ' ' + txt : ''}`;
     if (txt) {
@@ -491,6 +499,7 @@
     (c.marks || []).forEach(m => { const s = ADV_SLOTS[m]; if (s) img(ctx, 'icon-' + m, s[0], s[1], s[2], s[3]); });
     if (c.flavour) { let fs = 28, L; for (; fs > 18; fs -= 1) { L = layout(ctx, c.flavour, 545, fs, { italic: true, lh: 1.15 }); if (L.h <= 330) break; } drawText(ctx, L, 171, 108, 545, { align: 'left', color: c.art && c.art.src ? '#fffaf0' : '#3a2812' }); }
     setMark(ctx, c, 980, 705, 22);
+    setLine(ctx, c, 525, 739, 600, 15);
     smallCaps(ctx, c.name || '', 115, 560, 680, 88, { family: BANG, weight: 400, small: 0.8, keepLower: true, color: '#fffdf2', stroke: '#0c0703', strokeW: 6, letter: 5, align: 'left', hscale: 1.28, shadow: 'rgba(0,0,0,.55)' });
     img(ctx, 'adv-rules', 108, 610, 586, 116);
     if (c.text) { const BX = 146, BW = 508, BY = 642, BH = 46; let s = 26, L; for (; s > 12; s -= 1) { L = layout(ctx, c.text, BW, s, { lh: 1.08 }); if (L.h <= BH) break; } drawText(ctx, L, BX, BY + (BH - L.h) / 2 + 1, BW, { align: 'left' }); }
@@ -614,7 +623,7 @@
     });
     return out;
   };
-  const voFooter = () => {};
+  const voFooter = (ctx, c) => setLine(ctx, c, 600, 1777, 800, 28);
   const voHeader = (ctx, c, title) => {
     img(ctx, 'vo-trident-l', 133, 93, 141, 83); img(ctx, 'vo-trident-r', 937, 93, 141, 83);
     voTitle(ctx, title, 605, 135, 640, 66, '#b0261a', '#1a0805');
@@ -657,6 +666,9 @@
     if (hasS) voSearch(ctx, 1690, 1040, s.search, 1);
     voFlow(ctx, voSections(s.sections, { dash: true }), { x: 830, y: 150, w: 860, h: 990 }, { size: 42, narrow: hasS ? [{ from: 930, to: 9999, w: 700 }] : [] });
   };
+  { const hero = T.hero, zep = T.vileZeppelin;
+    T.hero = (ctx, c, ...a) => { hero(ctx, c, ...a); setLine(ctx, c, 900, 1187, 1000, 22); };
+    T.vileZeppelin = (ctx, c, ...a) => { zep(ctx, c, ...a); setLine(ctx, c, 900, 1178, 1000, 26); }; }
   T.vileBack = (ctx, c, wide) => {
     if (wide) { ctx.save(); ctx.translate(1800, 0); ctx.rotate(Math.PI / 2); }
     img(ctx, 'vo-back', 0, 0, 1200, 1800);

@@ -65,7 +65,7 @@ const common = (deck) => [
 ];
 const tail = [
   { kind: 'head', label: 'Credits and printing' },
-  { k: 'set', label: 'Set name (groups your cards; not printed on them)', kind: 'text' },
+  { k: 'set', label: 'Set name (printed at the foot of the card; also groups your cards)', kind: 'text' },
   { k: 'setIcon', label: 'Set symbol (bottom corner)', kind: 'icon' },
   { k: 'backImg', label: 'Custom back picture for this card (optional, replaces the deck back)', kind: 'back' },
   { k: 'author', label: 'Designer', kind: 'text' },
