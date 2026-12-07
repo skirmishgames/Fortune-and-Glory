@@ -164,7 +164,7 @@
     s += line([[150, 269], [110, 269], [110, 300]]) + tag(126, 269, 'NO');
     s += line([[250, 269], [258, 269], [258, 300]]) + tag(240, 269, 'YES', true);
     s += node(110, 342, 140, 78, 'Draw a **City** card. Secret cards (red !) go to your hand.');
-    s += node(258, 342, 130, 78, 'Resolve it, you may exert. Fail: **KO\'d**. Pass: visit the city.', 'bad', { size: 11.8 });
+    s += node(258, 342, 130, 78, 'Resolve it, you may exert (Deadly: double-exert only). Fail: **KO\'d**. Pass: visit the city.', 'bad', { size: 11.8 });
     s += line([[110, 381], [110, 408]]);
     s += node(110, 430, 140, 40, 'Is it a danger?', 'ask', { size: 13 });
     s += line([[180, 430], [192, 430]]) + tag(176, 456, 'YES', true);
@@ -209,7 +209,7 @@
     s += line([[X, 269], [X, 330]]) + tag(X - 18, 300, 'NO');
     s += node(X, 352, 230, 42, 'Cliffhanger waiting from last turn?', 'ask');
     s += line([[X + 115, 352], [SX - 88, 352], [SX - 88, 366]]) + tag(SX - 108, 340, 'YES', true);
-    s += node(SX, 398, 170, 66, 'Resolve it, you may exert. Fail: **KO\'d**. Pass: its Glory and 1 danger marker.', 'step', { size: 11.6 });
+    s += node(SX, 398, 170, 66, 'Resolve it, you may exert (Deadly: double-exert only). Fail: **KO\'d**. Pass: its Glory and 1 danger marker.', 'step', { size: 11.6 });
     s += line([[X, 373], [X, 404]]) + tag(X - 18, 388, 'NO');
     s += node(X, 424, 230, 40, 'Draw a **DANGER** card. Take its tests.', 'step', { size: 13 });
     s += line([[X, 444], [X, 464]]);
@@ -312,7 +312,7 @@
     // collapse
     s += panel(36, 692, 470, 370, { fill: '#f1dcd2' });
     s += banner(50, 702, 442, 'Collapse!', 'red', 18) + icon('castle-ruins', 420, 976, 70, 'rgba(110,30,10,.2)');
-    const col = [['Discard', 'any Fortune still on the temple card.'], ['Remove', 'the temple figure from the board.'], ['Escape', 'Every hero there takes the **escape test** in the lower right of the temple artifact card. You may **exert**. Fail: **KO\'d**.'], ['Villains', 'A villain there takes **D6 hits** with no escape test, leaves the board and goes back to base **Delayed**, or **KO\'d** if the hits KO it.']];
+    const col = [['Discard', 'any Fortune still on the temple card.'], ['Remove', 'the temple figure from the board.'], ['Escape', 'Every hero there takes the **escape test** in the lower right of the temple artifact card. You may **exert** (Deadly: double-exert only). Fail: **KO\'d**.'], ['Villains', 'A villain there takes **D6 hits** with no escape test, leaves the board and goes back to base **Delayed**, or **KO\'d** if the hits KO it.']];
     let cy = 750;
     col.forEach(([t, d], i) => { s += numDisc(66, cy + 12, i + 1, 15); s += label(92, cy + 10, t.toUpperCase(), { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 }); const tb = textBlock(92, cy + 22, 390, d, { size: 13.4 }); s += tb.svg; cy += tb.h + 44; });
     // villains at temples + tips
