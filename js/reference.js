@@ -305,9 +305,9 @@
     s += line([[250, 520], [318, 520]]);
     s += node(440, 530, 230, 132, '', 'step');
     s += label(440, 480, 'COLLAPSE ROLL', { family: BANG, weight: 400, size: 19, color: RED, ls: 1 });
-    s += textBlock(335, 490, 210, 'Roll dice equal to the temple\'s **danger value**. Each **1 or 2** adds a **collapse marker**.', { size: 12.6, align: 'center' }).svg;
+    s += textBlock(335, 490, 210, 'Roll dice equal to the temple\'s **danger value** (the number in the red shield). Each **1 or 2** adds a **collapse marker**.', { size: 12.6, align: 'center' }).svg;
     s += die(372, 538, 30, 1, true) + die(408, 538, 30, 2, true) + die(444, 538, 30, 5, false) + die(480, 538, 30, 3, false) + label(440, 582, '= 2 collapse markers', { size: 12, color: RED });
-    s += line([[440, 596], [440, 640], [250, 640]], {}) + label(345, 628, 'MARKERS = DANGER VALUE?', { size: 11.5, color: RED });
+    s += line([[440, 596], [440, 640], [250, 640]], {}) + label(345, 628, 'MARKERS REACH DANGER?', { size: 11.5, color: RED });
     s += textBlock(52, 628, 190, 'Yes: the temple **collapses** (see below).', { size: 12.4, color: RED }).svg;
     // collapse
     s += panel(36, 692, 470, 370, { fill: '#f1dcd2' });
