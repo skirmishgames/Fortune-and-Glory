@@ -151,6 +151,7 @@ FG.TYPES = {
       { k: 'remains', label: 'Remains in play', kind: 'check' },
       { k: 'shuffle', label: 'Shuffle icon (reshuffle discards when this card is discarded)', kind: 'check' },
       { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'text2', label: 'Second option (printed under a centred "or"; leave empty for a one-option card)', kind: 'area' },
       { k: 'flavour', label: 'Quote', kind: 'area' },
       ...tail
     ]
@@ -167,6 +168,7 @@ FG.TYPES = {
       { k: 'playImmediately', label: 'Play immediately', kind: 'check' },
       { k: 'remains', label: 'Remains in play', kind: 'check' },
       { k: 'text', label: 'Rules text', kind: 'area' },
+      { k: 'text2', label: 'Second option (printed under a centred "or"; leave empty for a one-option card)', kind: 'area' },
       { k: 'flavour', label: 'Quote', kind: 'area' },
       ...tail
     ]

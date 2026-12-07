@@ -198,6 +198,7 @@
       case 'text': b._L = layout(ctx, b.text, w, (b.size || 34) * k, { italic: b.italic, lh: b.lh, sans: b.sans }); return b._L.h + 6 * k;
       case 'test': return 58 * k;
       case 'join': return 34 * k;
+      case 'or': return 54 * k;
       case 'gap': return (b.h || 10) * k;
       case 'stats': return 42 * k * b.items.length;
       case 'bonus': return 178 * k;
@@ -218,6 +219,11 @@
       case 'text': drawText(ctx, b._L, x, y + 3 * k, w, { align: b.align || 'auto', color: b.color }); break;
       case 'test': { const h0 = (b.h0 || 44) * k; let tw = test(ctx, b.test, 0, 0, h0, false); const kk = tw > w ? w / tw : 1; tw *= kk; test(ctx, b.test, b.align === 'left' ? x : x + (w - tw) / 2, y + h / 2, h0 * kk); break; }
       case 'join': line(ctx, b.word, b.align === 'left' ? x + 62 * k : x + w / 2, y + h / 2, w, { size: 30 * k, family: GOUDY, color: INK }); break;
+      case 'or': {
+        const sz = 40 * k, cx = x + w / 2, cy = y + h / 2; ctx.save(); ctx.font = `400 ${sz}px ${GOUDY}`; const wd = ctx.measureText(b.word).width;
+        ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.word, cx, cy);
+        ctx.fillRect(cx - wd / 2, cy + sz * 0.38, wd, Math.max(2, sz * 0.06)); ctx.restore(); break;
+      }
       case 'stats': b.items.forEach(([l, v], i) => {
         const cy = y + (i + 0.5) * 42 * k; ctx.textBaseline = 'middle'; ctx.font = `400 ${42 * k}px ${GOUDY}`; ctx.fillStyle = INK;
         ctx.textAlign = 'right'; ctx.fillText(l + ':', x + w * 0.62, cy); ctx.lineWidth = 1.6 * k; ctx.strokeStyle = INK; ctx.strokeText(l + ':', x + w * 0.62, cy);
@@ -340,7 +346,7 @@
     if (c.remains) { img(ctx, 'remains', 203, 912, 328, 74); bottom = 84; }
     if (c.shuffle) shuffleIcon(ctx, 568, 912);
     const fl = bottomFlavour(ctx, c.flavour, box, c.shuffle ? 200 : 0, bottom);
-    blocks(ctx, [c.playImmediately ? { kind: 'head', text: 'PLAY IMMEDIATELY' } : null, body(c.text, 38)], { x: box.x, y: box.y, w: box.w, h: box.h - bottom - fl - (c.shuffle ? 70 : 0) }, 'top');
+    blocks(ctx, [c.playImmediately ? { kind: 'head', text: 'PLAY IMMEDIATELY' } : null, body(c.text, 38), c.text2 ? { kind: 'or', word: 'or' } : null, body(c.text2, 38)], { x: box.x, y: box.y, w: box.w, h: box.h - bottom - fl - (c.shuffle ? 70 : 0) }, 'top');
     footer(ctx, c);
   };
   const bottomFlavour = (ctx, text, box, reserveW, reserveH) => {
