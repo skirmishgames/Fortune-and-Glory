@@ -253,17 +253,20 @@
   const V = {};
   V.home = () => {
     tab('home');
+    const nTips = FG.TIPS.reduce((n, g) => n + g.items.length, 0), nFaq = FG.FAQ.reduce((n, g) => n + g.items.length, 0);
     view.append(
       h('section', { class: 'hero-band' }, h('h1', {}, 'Your next cliffhanger starts here'),
-        h('p', {}, 'Design new dangers and cliffhangers, artifacts, villains, heroes and every other card type for Fortune and Glory: The Cliffhanger Game. Write whole adventures with setup, special rules and dice tables, print them at home, and share them with other fans.'),
+        h('p', {}, 'Design new dangers and cliffhangers, artifacts, villains, heroes and every other card type for Fortune and Glory: The Cliffhanger Game. Write whole adventures with setup, special rules and dice tables, print them at home, and share them with other fans. Need a rules answer or a setup for tonight? The Setup guide, Quick reference and FAQ are below.'),
         h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/cards/new' }, 'Make a card'), h('a', { class: 'btn alt', href: '#/adventures/new' }, 'Write an adventure'))),
       h('div', { class: 'tiles' },
         tile('#/cards', 'skull-crossed-bones', 'Card maker', '14 card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.'),
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
-        tile('#/setup', 'treasure-map', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
+        tile('#/setup', 'scroll-unfurled', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
         tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase and the Vile organizations as printable sheets.'),
-        tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.')),
+        tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.'),
+        tile('#/tips', 'torch', 'Table tips', `${nTips} ways to make a game faster, friendlier, tougher or more cinematic, with ready-made sets.`),
+        tile('#/faq', 'crystal-ball', 'FAQ', `${nFaq} answers on tests, fights, villains, the Vile organizations and the workshop. Searchable.`)),
       h('section', { class: 'panel parch' }, h('h2', {}, 'Your workshop'),
         h('p', {}, `You have ${A.cards.length} card design${A.cards.length === 1 ? '' : 's'} and ${A.adventures.length} adventure${A.adventures.length === 1 ? '' : 's'}. Everything is saved in this browser on this device. Download a backup now and then, and use it to move your work to another device.`),
         h('div', { class: 'row' }, h('button', { class: 'btn alt', type: 'button', onclick: doBackup }, 'Download backup'), h('button', { class: 'btn alt', type: 'button', onclick: doImport }, 'Restore or import a file'))),
