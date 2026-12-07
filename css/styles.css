@@ -319,3 +319,21 @@ details.faq > summary:hover { color: var(--accent); }
 .preset h3 { margin: .2em 0; }
 .preset ul { margin: .4em 0 0; padding-left: 1.1em; }
 @media print { #tabs, .toolbar, .guide-nav, header .theme, footer { display: none !important; } details.faq > summary::after { content: ""; } }
+
+/* setup guide */
+.setup-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0 0; }
+.setup-facts dt { font-weight: 700; color: var(--muted); font-size: .85rem; }
+.setup-facts dd { margin: 0; }
+.setup-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; }
+.setup-steps li { counter-increment: st; border-top: 1px solid var(--line); padding: 10px 0 6px 40px; position: relative; }
+.setup-steps li:first-child { border-top: 0; }
+.setup-steps li::before { content: counter(st); position: absolute; left: 0; top: 9px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font: 400 1rem var(--slab); display: grid; place-items: center; }
+.setup-steps label { display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 700; }
+.setup-steps p { margin: 4px 0 4px; }
+.setup-steps li.done .step-t { text-decoration: line-through; opacity: .6; }
+.setup-steps li.done p { opacity: .6; }
+.setup-chart { border-collapse: collapse; width: 100%; margin-top: 10px; }
+.setup-chart th, .setup-chart td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.setup-chart th { background: var(--panel2); }
+.setup-chart tr.on td { background: color-mix(in srgb, var(--gold) 35%, transparent); font-weight: 700; }
+@media print { .setup-steps label input { display: none; } }

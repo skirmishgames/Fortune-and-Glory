@@ -261,6 +261,7 @@
         tile('#/cards', 'skull-crossed-bones', 'Card maker', '14 card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.'),
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
+        tile('#/setup', 'treasure-map', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
         tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase and the Vile organizations as printable sheets.'),
         tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.')),
       h('section', { class: 'panel parch' }, h('h2', {}, 'Your workshop'),
@@ -734,6 +735,45 @@
     show();
   };
 
+  /* setup guide */
+  V.setup = (params) => {
+    tab('setup');
+    const D = FG.SETUP; const ids = D.modes.map(m => m.id);
+    let cur = ids.includes(params.get('m')) ? params.get('m') : ids[0];
+    const tabs = h('div', { class: 'side-tabs', role: 'tablist' }); const body = h('div');
+    const md = (t) => B.md(t).replace(/\n/g, '<br>');
+    const show = () => {
+      tabs.innerHTML = ''; body.innerHTML = '';
+      D.modes.forEach(m => tabs.appendChild(h('button', { type: 'button', role: 'tab', 'aria-selected': m.id === cur ? 'true' : 'false', class: m.id === cur ? 'on' : '', onclick: () => { cur = m.id; history.replaceState(null, '', '#/setup?m=' + cur); show(); } }, m.title)));
+      const m = D.modes.find(x => x.id === cur);
+      body.append(h('section', { class: 'panel' }, h('h2', {}, m.title), h('p', { class: 'small muted', style: 'margin-top:0' }, m.who), h('p', { html: md(m.goal) }),
+        h('dl', { class: 'setup-facts' }, ...m.facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))));
+      const done = h('span', { class: 'small muted' }); const list = h('ol', { class: 'setup-steps' });
+      const upd = () => { const all = list.querySelectorAll('input'); const n = [...all].filter(x => x.checked).length; done.textContent = `${n} of ${all.length} done`; };
+      m.steps.forEach((st, i) => list.appendChild(h('li', {}, h('label', {}, h('input', { type: 'checkbox', onchange: (e) => { e.target.closest('li').classList.toggle('done', e.target.checked); upd(); } }), h('span', { class: 'step-t' }, st.t)), h('p', { html: md(st.d) }))));
+      const reset = h('button', { class: 'btn alt small', type: 'button', onclick: () => { list.querySelectorAll('input').forEach(x => { x.checked = false; x.closest('li').classList.remove('done'); }); upd(); } }, 'Clear ticks');
+      const prt = h('button', { class: 'btn alt small', type: 'button', onclick: () => window.print() }, 'Print this page');
+      body.append(h('section', { class: 'panel' }, h('h2', {}, 'Set up, step by step'), h('div', { class: 'row', style: 'margin-bottom:8px;gap:10px;align-items:center' }, done, reset, prt), list));
+      if (m.chart) {
+        const sel = h('select', { 'aria-label': 'Number of heroes' }, ...D.chartRows.map(r => h('option', { value: r[0] }, r[0] + (r[0] === 1 ? ' hero' : ' heroes'))));
+        const tbl = h('table', { class: 'setup-chart' }, h('thead', {}, h('tr', {}, ...['Heroes', 'Fortune to win', 'Active Villains', 'Villain Track to lose'].map(x => h('th', {}, x)))), h('tbody', {}, ...D.chartRows.map(r => h('tr', { 'data-n': r[0] }, ...r.map(x => h('td', {}, String(x)))))));
+        const hi = () => tbl.querySelectorAll('tbody tr').forEach(tr => tr.classList.toggle('on', tr.dataset.n === sel.value));
+        sel.onchange = hi; sel.value = m.id === 'solo-multi' ? '2' : '4'; hi();
+        body.append(h('section', { class: 'panel' }, h('h2', {}, 'Cooperative victory chart'), h('p', { class: 'muted', style: 'margin-top:0' }, 'Pick the number of heroes in play to highlight your row.'), sel, tbl));
+      }
+      if (m.orgs) body.append(h('section', { class: 'panel' }, h('h2', {}, 'Starting outposts and henchmen'), h('p', { class: 'muted', style: 'margin-top:0' }, 'From each organization\'s cards.'),
+        h('table', { class: 'setup-chart' }, h('thead', {}, h('tr', {}, ...['Organization', 'Starts with', 'Henchmen pool'].map(x => h('th', {}, x)))), h('tbody', {}, ...D.orgsTable.map(o => h('tr', {}, h('td', {}, o.org), h('td', { html: B.md(o.start) }), h('td', {}, o.pool)))))));
+      body.append(h('section', { class: 'panel' }, h('h2', {}, 'Good to know'), h('ul', {}, ...m.notes.map(n => h('li', { html: B.md(n) })))));
+    };
+    const opts = h('section', { class: 'panel' }, h('h2', {}, 'Optional rules from the rulebook'), h('p', { class: 'muted', style: 'margin-top:0' }, 'Use any of these if everyone agrees before the game begins.'),
+      ...D.options.map(([q, a]) => h('details', { class: 'faq' }, h('summary', {}, q), h('div', { class: 'faq-a', html: `<p>${B.md(a)}</p>` }))));
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Setup guide')),
+      h('p', {}, 'Pick how you are playing and follow the steps. Summaries of the Revised Edition rulebook and the official Vile Organization cards: when they say otherwise, they win.'),
+      tabs, body, opts,
+      h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, 'Once you are set up, the ', h('a', { href: '#/reference' }, 'Quick reference'), ' sheets cover each round, and the ', h('a', { href: '#/faq' }, 'FAQ'), ' covers the rest.')));
+    show();
+  };
+
   /* FAQ */
   V.faq = (params) => {
     tab('faq');
@@ -838,6 +878,7 @@
       else if (parts[0] === 'submit') await V.submit(params);
       else if (parts[0] === 'guide') await V.guide();
       else if (parts[0] === 'reference') await V.reference(params);
+      else if (parts[0] === 'setup') V.setup(params);
       else if (parts[0] === 'faq') V.faq(params);
       else if (parts[0] === 'tips') V.tips(params);
       else if (parts[0] === 'about') V.about();
