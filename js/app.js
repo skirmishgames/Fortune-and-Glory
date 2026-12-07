@@ -758,7 +758,7 @@
         const sel = h('select', { 'aria-label': 'Number of heroes' }, ...D.chartRows.map(r => h('option', { value: r[0] }, r[0] + (r[0] === 1 ? ' hero' : ' heroes'))));
         const tbl = h('table', { class: 'setup-chart' }, h('thead', {}, h('tr', {}, ...['Heroes', 'Fortune to win', 'Active Villains', 'Villain Track to lose'].map(x => h('th', {}, x)))), h('tbody', {}, ...D.chartRows.map(r => h('tr', { 'data-n': r[0] }, ...r.map(x => h('td', {}, String(x)))))));
         const hi = () => tbl.querySelectorAll('tbody tr').forEach(tr => tr.classList.toggle('on', tr.dataset.n === sel.value));
-        sel.onchange = hi; sel.value = m.id === 'solo-multi' ? '2' : '4'; hi();
+        sel.onchange = hi; sel.value = '3'; hi();
         body.append(h('section', { class: 'panel' }, h('h2', {}, 'Cooperative victory chart'), h('p', { class: 'muted', style: 'margin-top:0' }, 'Pick the number of heroes in play to highlight your row.'), sel, tbl));
       }
       if (m.orgs) body.append(h('section', { class: 'panel' }, h('h2', {}, 'Starting outposts and henchmen'), h('p', { class: 'muted', style: 'margin-top:0' }, 'From each organization\'s cards.'),
