@@ -419,3 +419,7 @@ details.faq > summary:hover { color: var(--accent); }
   .pg-adv dl { grid-template-columns: 1fr; } .pg-adv dt { margin-top: 4px; }
 }
 @media print { .pg-nav { display: none; } .pg-wrap { display: block; } .pg-card, .pg-adv, .pg-phase { break-inside: avoid; } }
+
+.pg-rules { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 6px 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.35); }
+.pg-rules dt { font-weight: 700; } .pg-rules dd { margin: 0; }
+@media (max-width: 560px) { .pg-rules { grid-template-columns: 1fr; } .pg-rules dd { margin-bottom: 4px; } }

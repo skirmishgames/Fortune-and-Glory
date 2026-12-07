@@ -792,7 +792,7 @@
         h('h3', {}, o.name, h('span', {}, o.role)),
         kind === 'hero' ? h('p', { class: 'pg-meta' }, 'Starts in ', h('b', {}, o.start)) : h('p', { class: 'pg-meta' }, h('b', {}, o.org === 'Crimson Hand' ? 'Order of the Crimson Hand' : o.org === 'Nazi' ? 'Nazis' : 'The Mob')),
         kind === 'hero' ? chips(['Combat', 'Agility', 'Cunning', 'Lore', 'Defense', 'Wounds'], o.st) : chips(['Search', 'Combat', 'Defense', 'Wounds'], o.st),
-        h('p', { class: 'pg-abil' }, h('span', {}, kind === 'hero' ? 'Abilities' : 'Abilities'), ' ', o.ab.join(', ')),
+        o.rules ? h('dl', { class: 'pg-rules' }, ...o.rules.flatMap(([n, d]) => [h('dt', {}, n), h('dd', {}, d)])) : h('p', { class: 'pg-abil' }, h('span', {}, 'Abilities'), ' ', o.ab.join(', ')),
         ...o.bio.map(md), ...o.play.map(t => h('p', { class: 'pg-play', html: B.md(t) }))));
     const table = (t) => {
       const el = h('table', { class: 'pg-table ' + (t.cls || '') }, t.cap ? h('caption', {}, t.cap) : null,
