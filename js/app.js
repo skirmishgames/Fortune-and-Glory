@@ -263,6 +263,7 @@
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
         tile('#/setup', 'scroll-unfurled', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
+        tile('#/players', 'spell-book', 'Players guide', 'A 30-page community guide with every hero and villain, and a full cooperative turn played out. Author unknown.'),
         tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase and the Vile organizations as printable sheets.'),
         tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.'),
         tile('#/tips', 'torch', 'Table tips', `${nTips} ways to make a game faster, friendlier, tougher or more cinematic, with ready-made sets.`),
@@ -778,6 +779,25 @@
     show();
   };
 
+  /* Players guide (community PDF, author unknown) */
+  V.players = () => {
+    tab('players');
+    const D = FG.PLAYERS_GUIDE; const at = (n) => `${D.file}#page=${n}`;
+    view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Players guide')),
+      h('section', { class: 'panel pg-head' },
+        h('a', { href: D.file, target: '_blank', rel: 'noopener', class: 'pg-cover' }, h('img', { src: D.cover, alt: 'First page of the Players Guide and Illustrated Example of Play', loading: 'lazy' })),
+        h('div', {},
+          h('h2', { style: 'margin-top:0' }, 'Players guide and illustrated example of play'),
+          h('p', {}, `A ${D.pages}-page community guide to the game, the heroes and the Vile Organizations, followed by a full cooperative turn played out with the dice rolls and odds shown. It works well next to the rulebook.`),
+          h('p', { html: `<strong>Author unknown.</strong> The file carries no credit, and its properties show only a computer user name and a December 2015 date. If you wrote it, or know who did, email <a href="mailto:${CONTACT}">${CONTACT}</a> and it will be credited or removed, whichever you prefer.` }),
+          h('div', { class: 'row' }, h('a', { class: 'btn', href: D.file, target: '_blank', rel: 'noopener' }, 'Open the guide (PDF)'), h('a', { class: 'btn alt', href: D.file, download: 'Fortune_and_Glory_Players_Guide.pdf' }, 'Download'), h('span', { class: 'small muted' }, `${D.pages} pages, ${D.size}`)))),
+      h('section', { class: 'panel' }, h('h2', {}, 'What is in it'), h('p', { class: 'muted', style: 'margin-top:0' }, 'Each link opens the PDF at that page.'),
+        ...D.contents.flatMap(g => [h('h3', {}, g.title), h('ul', { class: 'pg-toc' }, ...g.items.map(([t, n]) => h('li', {}, h('a', { href: at(n), target: '_blank', rel: 'noopener' }, t), h('span', { class: 'pg-n' }, ' p. ' + n))))])),
+      h('section', { class: 'panel' }, h('h2', {}, 'What checks out'), h('ul', {}, ...D.checks.map(t => h('li', {}, t)))),
+      h('section', { class: 'panel' }, h('h2', {}, 'Things to know before you rely on it'), h('ul', {}, ...D.cautions.map(t => h('li', {}, t)))),
+      h('div', { class: 'panel' }, h('p', { style: 'margin:0', html: 'The guide is shared here unchanged as a free community document. Fortune and Glory, its artwork and its characters belong to Flying Frog Productions. For the official rules, see the Revised Edition rulebook; the <a href="#/setup">Setup guide</a>, <a href="#/reference">Quick reference</a> and <a href="#/faq">FAQ</a> follow it.' })));
+  };
+
   /* FAQ */
   V.faq = (params) => {
     tab('faq');
@@ -858,6 +878,7 @@
       h('p', { html: 'Get the game and its expansions from the <a href="https://flyingfrogproductions.mybigcommerce.com/fortune-and-glory/" target="_blank" rel="noopener">official Flying Frog Productions store</a>.' }),
       h('p', { html: 'Icons from <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Fonts: Alfa Slab One, Rye, Oswald, Crimson Pro, IM Fell English and Cinzel, under the SIL Open Font License. PDFs are made with jsPDF.' }),
       h('p', {}, 'Fan-made entries belong to their designers and are credited on each page.'),
+      h('p', { html: 'The <a href="#/players">Players guide</a> is a community document by an unknown author, shared here unchanged.' }),
       h('h2', {}, 'Contact'),
       h('p', { html: `Made by <a href="https://boardgamegeek.com/profile/slyfoxbgg">Ivan</a>. Questions, ideas, bugs and submissions: <a href="mailto:${CONTACT}">${CONTACT}</a>.` }),
       h('p', { html: 'More tools for skirmish and adventure games at <a href="https://skirmishgames.app">skirmishgames.app</a>.' })));
@@ -883,6 +904,7 @@
       else if (parts[0] === 'guide') await V.guide();
       else if (parts[0] === 'reference') await V.reference(params);
       else if (parts[0] === 'setup') V.setup(params);
+      else if (parts[0] === 'players') V.players();
       else if (parts[0] === 'faq') V.faq(params);
       else if (parts[0] === 'tips') V.tips(params);
       else if (parts[0] === 'about') V.about();

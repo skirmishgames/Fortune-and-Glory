@@ -11,6 +11,7 @@ Live at [fang.skirmishgames.app](https://fang.skirmishgames.app).
 - **Adventure builder**: story, setup steps, special rules, dice tables, victory and defeat, and the new cards it uses. Reads well on a phone and prints as a booklet.
 - **Print-ready PDFs** at actual size, Letter or A4, with shared-edge crop marks and mirrored backs for double-sided printing.
 - **Setup guide** for competitive, team, cooperative and solo games, with a tick-off step list and the cooperative victory chart.
+- **Players guide**: a 30-page community PDF (author unknown) with every hero and villain and a worked cooperative turn, hosted unchanged, with a page-by-page contents list and review notes.
 - **Quick reference sheets** for fighting, the adventure phase, temples, the villain phase and the Vile organizations, readable online and printable as PDFs.
 - **Design guide** with exact pass odds for tests (including the roll-again rule) and Glory suggestions.
 - **Fan-made section** with adventures and cards from other fans, credited to their designers, and a **Submit** page that packs your work into one file to email in.
