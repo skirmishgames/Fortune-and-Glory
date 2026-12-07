@@ -792,7 +792,7 @@
       h('img', { src: `docs/guide/h-${o.id}.jpg`, alt: `${o.name}, ${o.role}`, width: 220, height: 240 }),
       h('div', { class: 'pg-card-body' },
         h('h3', {}, o.name, h('span', {}, o.role)),
-        kind === 'hero' ? h('p', { class: 'pg-meta' }, 'Starts in ', h('b', {}, o.start)) : h('p', { class: 'pg-meta' }, h('b', {}, o.org === 'Crimson Hand' ? 'Order of the Crimson Hand' : o.org === 'Nazi' ? 'Nazis' : 'The Mob')),
+        kind === 'hero' ? h('p', { class: 'pg-meta' }, 'Starts in ', h('b', {}, o.start), o.kw ? ' \u00b7 ' + o.kw : '') : h('p', { class: 'pg-meta' }, h('b', {}, o.org === 'Crimson Hand' ? 'Order of the Crimson Hand' : o.org === 'Nazi' ? 'Nazis' : 'The Mob')),
         kind === 'hero' ? chips(['Combat', 'Agility', 'Cunning', 'Lore', 'Defense', 'Wounds'], o.st) : chips(['Search', 'Combat', 'Defense', 'Wounds'], o.st),
         o.rules ? h('dl', { class: 'pg-rules' }, ...o.rules.flatMap(([n, d]) => [h('dt', {}, n), h('dd', {}, d)])) : h('p', { class: 'pg-abil' }, h('span', {}, 'Abilities'), ' ', o.ab.join(', ')),
         ...o.bio.map(md), ...o.play.map(t => h('p', { class: 'pg-play', html: B.md(t) }))));
