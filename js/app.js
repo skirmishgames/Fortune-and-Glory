@@ -116,7 +116,7 @@
     const cl = h('input', { type: 'text', value: t.label || '', placeholder: 'Label, e.g. Any skill' });
     const box = h('div', { class: 'test-row' },
       h('div', {}, h('span', { class: 'mini' }, 'Skill'), sk), h('div', {}, h('span', { class: 'mini' }, t.skill === 'sneak' ? 'Search dice' : 'Target'), tg),
-      h('div', { style: t.skill === 'sneak' ? 'visibility:hidden' : '' }, h('span', { class: 'mini' }, 'Successes'), sc, h('label', { class: 'mini', style: 'display:flex;gap:.3rem;align-items:center;margin-top:.25rem', title: 'Red glow behind the success marks, as on the deadliest official dangers' }, dd, 'Deadly (red)')),
+      h('div', { style: t.skill === 'sneak' ? 'visibility:hidden' : '' }, h('span', { class: 'mini' }, 'Successes'), sc, h('label', { class: 'mini', style: 'display:flex;gap:.3rem;align-items:center;margin-top:.25rem', title: 'Deadly test: red marks. One roll only (no rerolls), no normal exert, double-exert allowed' }, dd, 'Deadly (red)')),
       onRemove ? h('button', { type: 'button', class: 'btn danger small', onclick: onRemove, 'aria-label': 'Remove test' }, '✕') : h('span'),
       t.skill === 'custom' ? h('div', { class: 'clabel' }, cl) : null, t.skill ? h('div', { class: 'note' }, note) : null);
     const emit = () => onChange(sk.value ? { skill: sk.value, target: +tg.value, succ: +sc.value, deadly: dd.checked || undefined, note: note.value || undefined, label: cl.value || undefined } : null);
@@ -656,18 +656,19 @@
   /* guide */
   V.guide = async () => {
     tab('guide'); await R.fontsReady();
-    const dice = numSel(3, 1, 10), target = numSel(5, 2, 6, '+'), need = numSel(2, 1, 6, ' X');
+    const dice = numSel(3, 1, 10), target = numSel(5, 2, 6, '+'), need = numSel(2, 1, 6, ' X'); const deadly = h('input', { type: 'checkbox' });
     const out = h('div', { class: 'odds-out' }); const sug = h('p', { class: 'muted' });
     const tbl = h('div', { style: 'overflow-x:auto' });
     const calc = () => {
-      const p = FG.odds.pass(+dice.value, +target.value, +need.value);
+      const pass = deadly.checked ? FG.odds.passDeadly : FG.odds.pass;
+      const p = pass(+dice.value, +target.value, +need.value);
       out.textContent = FG.odds.pct(p) + ' to pass';
-      const p3 = FG.odds.pass(3, +target.value, +need.value); sug.textContent = `An average hero rolls about 3 dice. At 3 dice this test passes ${FG.odds.pct(p3)} of the time, which suits about ${FG.odds.glory(p3)} Glory.`;
+      const p3 = pass(3, +target.value, +need.value); sug.textContent = `An average hero rolls about 3 dice. At 3 dice this test passes ${FG.odds.pct(p3)} of the time, which suits about ${FG.odds.glory(p3)} Glory.${deadly.checked ? ' Deadly tests allow one roll only, so the numbers are much lower than the same test with rerolls.' : ''}`;
       let html = `<table class="odds"><tr><th>Dice</th>${[1, 2, 3, 4, 5].map(n => `<th>${n} X</th>`).join('')}</tr>`;
-      for (let d = 1; d <= 8; d++) html += `<tr><th>${d}</th>${[1, 2, 3, 4, 5].map(n => `<td>${FG.odds.pct(FG.odds.pass(d, +target.value, n))}</td>`).join('')}</tr>`;
+      for (let d = 1; d <= 8; d++) html += `<tr><th>${d}</th>${[1, 2, 3, 4, 5].map(n => `<td>${FG.odds.pct(pass(d, +target.value, n))}</td>`).join('')}</tr>`;
       tbl.innerHTML = html + '</table>';
     };
-    [dice, target, need].forEach(s => s.onchange = calc);
+    [dice, target, need].forEach(s => s.onchange = calc); deadly.onchange = calc;
     const sec = (id, title, ...body) => h('section', { class: 'panel', id }, h('h2', {}, title), ...body);
     const P = (t) => h('p', { html: B.md(t) });
     const anat = (type, side, text) => { const c = FG.newCard(type); const cv = R.canvas(c, side || 'front', 110); return h('div', { class: 'anat' + (FG.TYPES[type].size !== 'poker' ? ' w' : '') }, cv, h('div', {}, h('h3', {}, FG.TYPES[type].label + (side === 'back' ? ' (cliffhanger side)' : '')), ...text.map(P))); };
@@ -688,7 +689,8 @@
       sec('g-tests', 'Tests and odds',
         P('A test names a skill, a target number and the successes needed. The hero rolls dice equal to their skill. Every die at or above the target is a success, and as long as a roll scores at least one success the hero rolls again. The test passes once the successes add up.'),
         P('That reroll rule makes tests easier than they look, so check the odds before you set the Glory.'),
-        h('div', { class: 'panel parch' }, h('div', { class: 'row' }, field('Dice rolled', dice), field('Target', target), field('Successes needed', need)), out, sug, tbl),
+        h('div', { class: 'panel parch' }, h('div', { class: 'row' }, field('Dice rolled', dice), field('Target', target), field('Successes needed', need)), h('label', { class: 'mini', style: 'display:flex;gap:.4rem;align-items:center;margin:.4rem 0' }, deadly, 'Deadly test (red marks): one roll, no rerolls'), out, sug, tbl),
+        P('**Deadly tests** show glowing red success marks. The hero gets one roll only, so every success must come on that roll. They cannot exert normally but may **double-exert**: take 2 wounds for 1 extra die, as often as they can afford. A test on the card editor can be set to Deadly with the red checkbox.'),
         P('**Sneak tests** work differently: the player picks a number, rolls dice equal to the Search value, and fails if any die shows that number. With 3 Search dice a sneak test passes 58% of the time; with 5 it is 40%.')),
       sec('g-adv', 'Writing adventures',
         P('**Start with one twist.** A good fan adventure changes one big thing about the normal game: a hidden artifact found through clues, a villain who hunts the heroes, a race against a timer. Everything else should support that twist.'),
