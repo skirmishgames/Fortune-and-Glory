@@ -248,7 +248,7 @@
     s += numDisc(70, 330, 1) + label(96, 324, 'DRAW A VILLAIN EVENT', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
     s += textBlock(96, 334, 300, 'Read it aloud. **Vile Tactics:** roll once on the organisation\'s tactics chart. Random villain: shuffle the cards of all villains in play.', { size: 12.8 }).svg;
     s += numDisc(430, 330, 2) + label(456, 324, 'OUTPOST AND ZEPPELIN', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
-    s += textBlock(456, 334, 340, 'Use any outpost ability on the tactics chart. **Nazis only:** the War Zeppelin follows its record sheet.', { size: 12.8 }).svg;
+    s += textBlock(456, 334, 340, 'Use any outpost ability on the tactics chart. **Nazis only:** the War Zeppelin follows its record sheet. A hero in an outpost\'s space can attack it (see the FAQ).', { size: 12.8 }).svg;
     s += numDisc(70, 420, 3) + label(96, 414, 'EACH VILLAIN TAKES ONE ACTION, LEFT TO RIGHT', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
     // state cycle
     const st = [['KO\'d', 'Flip the villain card face up. Now **Delayed**.', 'bad', 'skull-crossed-bones'], ['Delayed', 'Stand the figure up. Now **Ready**.', 'step', 'hourglass'], ['Ready', 'Deploy to the artifact with no villain and the highest **printed Fortune**. Tie: lowest danger.', 'good', 'eagle-emblem'], ['Deployed', 'At an adventure: **search** for the artifact.', 'end', 'cowled']];
