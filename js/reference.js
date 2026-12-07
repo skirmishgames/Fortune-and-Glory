@@ -351,7 +351,7 @@
   };
 
   /* ---------- sheets 6 and 7: major city epic events (portrait 850 x 1100) ---------- */
-  const EPIC_ICON = { 'New York': 'statue-of-liberty', 'Washington D.C.': 'capitol', 'San Francisco': 'suspension-bridge', 'Chicago': 'tall-bridge', 'London': 'clock-tower', 'Los Angeles': 'clapperboard', 'Paris': 'eiffel-tower', 'Berlin': 'brandenburg-gate', 'Moscow': 'saint-basil-cathedral', 'Shanghai': 'tv-tower', 'Hong Kong': 'small-fishing-sailboat', 'Tokyo': 'fuji' };
+  const EPIC_ICON = { 'New York': 'statue-of-liberty', 'Washington D.C.': 'capitol', 'San Francisco': 'suspension-bridge', 'Chicago': 'thompson-m1928', 'London': 'clock-tower', 'Los Angeles': 'film-projector', 'Paris': 'eiffel-tower', 'Berlin': 'brandenburg-gate', 'Moscow': 'saint-basil-cathedral', 'Shanghai': 'pagoda', 'Hong Kong': 'small-fishing-sailboat', 'Tokyo': 'fuji' };
   const epic = (from) => () => {
     const W = 850, H = 1100; let s = page(W, H) + header(W, 'EPIC EVENTS', 'Rise of the Crimson Hand: what happens in the Major Cities.');
     s += panel(36, 122, 778, 50, { fill: '#f4e6c3' });
