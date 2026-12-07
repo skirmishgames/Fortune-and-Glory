@@ -7,3 +7,5 @@ Icons used: skull-crossed-bones, tribal-shield, crossed-swords, coins, two-coins
 The favicon is drawn for this site.
 
 - dino-footprint: drawn for this site (no licence needed).
+- Epic Events sheets, city icons from game-icons.net: capitol (Lorc), suspension-bridge, tall-bridge, clapperboard, saint-basil-cathedral, tv-tower, fuji (Delapouite), clock-tower (Caro Asercion), small-fishing-sailboat (Pierre Leducq).
+- eiffel-tower and brandenburg-gate: drawn for this site (no licence needed).

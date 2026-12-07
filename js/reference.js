@@ -351,13 +351,15 @@
   };
 
   /* ---------- sheets 6 and 7: major city epic events (portrait 850 x 1100) ---------- */
+  const EPIC_ICON = { 'New York': 'modern-city', 'Washington D.C.': 'capitol', 'San Francisco': 'suspension-bridge', 'Chicago': 'tall-bridge', 'London': 'clock-tower', 'Los Angeles': 'clapperboard', 'Paris': 'eiffel-tower', 'Berlin': 'brandenburg-gate', 'Moscow': 'saint-basil-cathedral', 'Shanghai': 'tv-tower', 'Hong Kong': 'small-fishing-sailboat', 'Tokyo': 'fuji' };
   const epic = (from) => () => {
     const W = 850, H = 1100; let s = page(W, H) + header(W, 'EPIC EVENTS', 'Rise of the Crimson Hand: what happens in the Major Cities.');
     s += panel(36, 122, 778, 50, { fill: '#f4e6c3' });
     s += textBlock(52, 131, 746, 'Drew **Just Another Day in the City** in a **Major City**? Resolve the card, then roll a **D6** for that city **before** you sell, buy or heal. X marks are the successes needed.', { size: 13.4, align: 'center' }).svg;
     FG.EPIC.slice(from, from + 6).forEach((c, i) => {
       const x = 36 + (i % 2) * 394, y = 184 + Math.floor(i / 2) * 294;
-      s += panel(x, y, 384, 286) + banner(x + 12, y + 8, 360, c.city, 'dark', 16);
+      const ic = EPIC_ICON[c.city] || 'globe';
+      s += panel(x, y, 384, 286) + icon(ic, x + 232, y + 150, 128, 'rgba(110,30,10,.1)') + banner(x + 12, y + 8, 360, c.city, 'dark', 16) + icon(ic, x + 40, y + 10, 26, '#f6d77a') + icon(ic, x + 318, y + 10, 26, '#f6d77a');
       let ty = y + 48;
       c.rows.forEach(([t, d], k) => {
         s += label(x + 14, ty + 8, ['1-2', '3-4', '5-6'][k] + '  ' + t.toUpperCase(), { anchor: 'start', family: BANG, weight: 400, size: 15.5, color: RED, ls: 0.5 });
