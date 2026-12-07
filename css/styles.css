@@ -431,3 +431,5 @@ details.faq > summary:hover { color: var(--accent); }
 .pg-rules { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 6px 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.35); }
 .pg-rules dt { font-weight: 700; } .pg-rules dd { margin: 0; }
 @media (max-width: 560px) { .pg-rules { grid-template-columns: 1fr; } .pg-rules dd { margin-bottom: 4px; } }
+
+.pg-off { font-size: .93rem; padding: 6px 10px; border-left: 3px solid var(--line); background: rgba(255,255,255,.3); border-radius: 0 6px 6px 0; }

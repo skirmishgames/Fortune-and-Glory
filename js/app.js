@@ -797,7 +797,7 @@
         kind === 'hero' ? h('p', { class: 'pg-meta' }, 'Starts in ', h('b', {}, o.start), o.kw ? ' \u00b7 ' + o.kw : '') : h('p', { class: 'pg-meta' }, h('b', {}, o.org === 'Crimson Hand' ? 'Order of the Crimson Hand' : o.org === 'Nazi' ? 'Nazis' : 'The Mob')),
         kind === 'hero' ? chips(['Combat', 'Agility', 'Cunning', 'Lore', 'Defense', 'Wounds'], o.st) : chips(['Search', 'Combat', 'Defense', 'Wounds'], o.st),
         o.rules ? h('dl', { class: 'pg-rules' }, ...o.rules.flatMap(([n, d]) => [h('dt', {}, n), h('dd', {}, d)])) : h('p', { class: 'pg-abil' }, h('span', {}, 'Abilities'), ' ', o.ab.join(', ')),
-        ...o.bio.map(md), ...o.play.map(t => h('p', { class: 'pg-play', html: B.md(t) }))));
+        ...o.bio.map(md), o.off ? h('p', { class: 'pg-off' }, h('b', {}, 'Official profile: '), o.off) : null, ...o.play.map(t => h('p', { class: 'pg-play', html: B.md(t) }))));
     const table = (t) => {
       const el = h('table', { class: 'pg-table ' + (t.cls || '') }, t.cap ? h('caption', {}, t.cap) : null,
         h('thead', {}, h('tr', {}, ...t.head.map(x => h('th', {}, x)))),
