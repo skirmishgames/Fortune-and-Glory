@@ -1,4 +1,4 @@
-/* Setup guide data: one entry per way to play. Sources: Revised Edition rulebook (pp. 2, 10 to 12, 26 to 29) and the official Vile Organization cards. */
+/* Setup guide data: one entry per way to play. Sources: Revised Edition rulebook (pp. 2, 10 to 12, 26 to 29), the official Vile Organization cards, and the Rise of the Crimson Hand and Treasure Hunters rulebooks. */
 (function () {
   const FG = window.FG = window.FG || {};
 

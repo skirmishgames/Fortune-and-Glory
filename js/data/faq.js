@@ -1,4 +1,4 @@
-/* Frequently asked questions. Answers use **bold** and *italic*. Rules answers are summaries; the rulebook wins. */
+/* Frequently asked questions. Answers use **bold** and *italic*. Rules answers are summaries; the rulebooks (Revised Edition, Rise of the Crimson Hand, Treasure Hunters) win. */
 window.FG = window.FG || {};
 FG.FAQ = [
   { id: 'tests', title: 'Tests and dice', items: [

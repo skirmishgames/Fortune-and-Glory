@@ -106,6 +106,9 @@ FG.TIPS_PRESETS = [
 
 /* Common house rules that fix things the rules already handle. */
 FG.TIPS_MYTHS = [
+  { q: 'Give each hero a secret goal of their own', a: 'The **Treasure Hunters** expansion has this: a 20-card **Personal Missions** deck. Each hero draws 2 at the start and keeps 1. Finishing one pays a reward, and a hero can pay 2 Glory in a city to swap their mission for a new one.' },
+  { q: 'Make port cities more dangerous and more interesting', a: 'Also in **Treasure Hunters**: a face-down **Docks** marker on every Port City. A hero can investigate it after the City card. Results run from being shanghaied to free travel, Event cards and a stolen Temple Treasure.' },
+  { q: 'Give the big cities their own flavour', a: '**Rise of the Crimson Hand** adds **Major City Epic Events**. Draw *Just Another Day in the City* in a Major City and you roll a D6 on that city\'s own chart.' },
   { q: 'Cap cliffhanger chains so a hero is not KO\'d in one turn', a: 'Not needed. When you fail a Danger your turn ends at once on the Cliffhanger, and you only resolve it at the start of your next Adventure phase. You never draw another Danger after failing one.' },
   { q: 'Let players pick the Common Item they want', a: 'Already the rule. Common Items are a face-up stack: you choose the card you want and pay its cost.' },
   { q: 'Allow trading between heroes in the same space', a: 'Already the rule. Heroes in the same space in the Adventure phase may trade Artifacts, Common Items, Gear and Allies. Only Glory, Events and City cards cannot be traded (see Pooling Glory above for co-op).' },

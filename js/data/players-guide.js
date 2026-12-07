@@ -347,7 +347,7 @@
     checks: [
       'These agree with the Revised Edition rulebook and the official cards: the turn order, the Major City bonus, flight costs (2 and 3 Fortune), Gear and Allies at 5 Glory, Deep Jungle exploration, how villains search and take wounds, Secret Bases and the Zeppelin, the Docks chart, and the full Cooperative Victory Chart.',
       'Stats, start cities and ability text for Doctor Zhukov, Jacques Moreau, Duke Dudley, Li Mei Chen, Jake Zane, Shelly Hargrove, Sharon Hunter and Alexander Cartwright match a sheet of the official hero cards. Stats for Nigel Harrington, Mickey Schultz, Angelica Hamilton and Tresa von Scherbach match the official cards too. The other heroes and villains could not be checked against a card here, but every hero and villain in the guide\'s two tables matches that character\'s write-up, and the averages add up.',
-      'Every hero\'s start city and ability names agree with the Flying Frog wiki (flyingfrogwiki.com), which is also where the ability rules above come from.',
+      'The Docks chart, the Personal Mission rules and the Acolyte rules agree with the official Treasure Hunters and Rise of the Crimson Hand rulebooks, and the names and roles of the four Treasure Hunters heroes and the five new villains\' names agree with those booklets. Every hero\'s start city and ability names agree with the Flying Frog wiki (flyingfrogwiki.com), which is also where the ability rules above come from.',
       'The dice maths in the example works: Harrington\'s 6+ test on 3 dice has a 42.1% chance, and the Butler, Dudley and Love fight totals add up to Love\'s 5 wounds.'
     ],
     cautions: [
