@@ -745,7 +745,7 @@
       FG.FAQ.forEach(g => {
         const items = g.items.filter(it => !term || (it.q + ' ' + it.a).toLowerCase().includes(term)); if (!items.length) return; n += items.length;
         list.appendChild(h('section', { class: 'panel faq-group', id: 'faq-' + g.id }, h('h2', {}, g.title),
-          ...items.map(it => { const d = h('details', { class: 'faq' }, h('summary', {}, it.q), h('div', { class: 'faq-a', html: `<p>${B.md(it.a)}</p>` })); if (term) d.open = true; return d; })));
+          ...items.map(it => { const d = h('details', { class: 'faq' }, h('summary', {}, it.q), h('div', { class: 'faq-a', html: `<p>${B.md(it.a).replace(/\n/g, '<br>')}</p>` })); if (term) d.open = true; return d; })));
       });
       count.textContent = term ? `${n} answer${n === 1 ? '' : 's'} found` : '';
       if (!n) list.appendChild(h('div', { class: 'empty', html: `${svgIcon('treasure-map')}<p>Nothing found. Try another word, or email <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>` }));
