@@ -340,7 +340,7 @@
       '**Mob HQ:** only one, starts in **Chicago**. If destroyed, it returns in a Random City next End phase. Roll a D6 each turn: **4 to 6** places a Mobster Thug in a Random City.\n**Hideouts:** start with one. Each gives the villains **+1 Fortune** a turn.\n**Attack:** Search **8**. Mobsters get **Defense +1**.',
       '**1 to 3 New Hideout:** limit 1 per City (re-draw if the HQ is there).\n**4 to 5 Kidnapping:** heroes with Allies roll off. The lowest loses their highest-Loyalty Ally to the Mob.\n**6 Mob Hit:** everyone rolls off. The lowest discards an Ally or takes **D6 Hits**.');
     s += org(530, 262, 'Order of the Crimson Hand', 'red', '#f1dcd2',
-      '**Dark Knowledge:** artifacts the villains hold give bonuses. Raised hands: Acolytes add **+1 success** a turn. Ankh: **+1** to Tactics rolls. Spiral: **+1 Fight Dice**. Skull: **+1 Wounds**.\n**Keep Your Friends Close:** one Ally a turn costs **2 less Glory**.\n**8** Acolytes.',
+      '**Dark Knowledge:** artifacts the villains hold give bonuses. Raised hands: Acolytes add **+1 success** a turn. Ankh: **+1** to Tactics rolls. Spiral: **+1 Fight Dice**. Skull: **+1 Wounds**.\n**Keep Your Friends Close:** one Ally a turn costs **2 less Glory** (minimum 1).\n**8** Acolytes.',
       '**Dark Sanctuary:** one starts in a Random Location. Place a new one at the start of a Villain phase if none is on the board. Roll a D6 per Sanctuary each turn: **4 to 6** places an Acolyte on the artifact adventure with the lowest Fortune and no Acolyte.\n**Attack:** Search **6**, pick **two numbers**. Fighters get **+2 Fight Dice per Wound** they have.',
       '**Order\'s Influence** (every roll): a D6 per Ally. **1 to 3**: Influence token (**-1 Loyalty**) and roll again. **4 to 6**: it resists. At 0 the Ally is discarded and its hero loses **D3 Fortune**.\n**1 to 3** New Dark Sanctuary. **4 to 5** Dark Power: every hero fights Dark Creatures. **6+** Secret Society: a Random Villain joins.');
     s += org(804, 258, 'The Nazis', 'steel', '#e9e6d6',
@@ -350,7 +350,24 @@
     return { w: W, h: H, svg: s };
   };
 
-  Q.SHEETS = [{ id: 'fighting', title: 'Fighting', build: fighting }, { id: 'adventure', title: 'Adventure phase', build: adventure }, { id: 'temple', title: 'Temples', build: temple }, { id: 'villain', title: 'Villain phase', build: villain }, { id: 'vile', title: 'Vile organizations', build: vile }];
+  /* ---------- sheets 6 and 7: major city epic events (portrait 850 x 1100) ---------- */
+  const epic = (from) => () => {
+    const W = 850, H = 1100; let s = page(W, H) + header(W, 'EPIC EVENTS', 'Rise of the Crimson Hand: what happens in the Major Cities.');
+    s += panel(36, 122, 778, 50, { fill: '#f4e6c3' });
+    s += textBlock(52, 131, 746, 'Drew **Just Another Day in the City** in a **Major City**? Resolve the card, then roll a **D6** for that city **before** you sell, buy or heal. X marks are the successes needed.', { size: 13.4, align: 'center' }).svg;
+    FG.EPIC.slice(from, from + 6).forEach((c, i) => {
+      const x = 36 + (i % 2) * 394, y = 184 + Math.floor(i / 2) * 294;
+      s += panel(x, y, 384, 286) + banner(x + 12, y + 8, 360, c.city, 'dark', 16);
+      let ty = y + 48;
+      c.rows.forEach(([t, d], k) => {
+        s += label(x + 14, ty + 8, ['1-2', '3-4', '5-6'][k] + '  ' + t.toUpperCase(), { anchor: 'start', family: BANG, weight: 400, size: 15.5, color: RED, ls: 0.5 });
+        const tb = textBlock(x + 14, ty + 18, 356, d, { size: 12.6, lh: 1.17 }); s += tb.svg; ty += tb.h + 27;
+      });
+    });
+    return { w: W, h: H, svg: s };
+  };
+
+  Q.SHEETS = [{ id: 'fighting', title: 'Fighting', build: fighting }, { id: 'adventure', title: 'Adventure phase', build: adventure }, { id: 'temple', title: 'Temples', build: temple }, { id: 'villain', title: 'Villain phase', build: villain }, { id: 'vile', title: 'Vile organizations', build: vile }, { id: 'epic1', title: 'Epic events: Americas and London', build: epic(0) }, { id: 'epic2', title: 'Epic events: Europe and Asia', build: epic(6) }];
   Q.svg = (id) => { const sh = Q.SHEETS.find(x => x.id === id).build(); return { w: sh.w, h: sh.h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.w} ${sh.h}" width="${sh.w}" height="${sh.h}" role="img" aria-label="${esc(id)} quick reference">${DEFS}${sh.svg}</svg>` }; };
 
   /* fonts embedded for rasterising (an SVG drawn as an image cannot use the page fonts) */

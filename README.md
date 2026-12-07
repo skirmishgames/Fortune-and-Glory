@@ -12,7 +12,7 @@ Live at [fang.skirmishgames.app](https://fang.skirmishgames.app).
 - **Print-ready PDFs** at actual size, Letter or A4, with shared-edge crop marks and mirrored backs for double-sided printing.
 - **Setup guide** for competitive, team, cooperative and solo games, with a tick-off step list and the cooperative victory chart.
 - **Players guide**: a community guide (author unknown) as a navigable web page, with every hero and villain, the rules by section and a worked cooperative turn. It is a lightly corrected copy with a list of what changed and what was checked; the original 30-page PDF is kept unchanged to download.
-- **Quick reference sheets** for fighting, the adventure phase, temples, the villain phase and the Vile organizations, readable online and printable as PDFs.
+- **Quick reference sheets** for fighting, the adventure phase, temples, the villain phase, the Vile organizations and Major City epic events, readable online and printable as PDFs.
 - **Design guide** with exact pass odds for tests (including the roll-again rule) and Glory suggestions.
 - **Fan-made section** with adventures and cards from other fans, credited to their designers, and a **Submit** page that packs your work into one file to email in.
 

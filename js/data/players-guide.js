@@ -133,7 +133,7 @@
         ['Fortune', 'The Hero successfully foils a dirty Mob deal at the Docks and immediately gains the listed amount of Fortune.'],
         ['Discovery', 'The Hero makes a shocking discovery at the Docks and must immediately draw D6 Event Cards.'],
         ['Free Travel', 'The Hero may immediately travel for free to any Port City on the board and may continue their Adventure Phase in their new location.'],
-        ['Villain Run In', 'The Hero has a run-in with a Villain. Draw a random Villain and complete 2 Fight Rounds against him.'],
+        ['Villain Run In', 'The Hero has a run-in with a Villain. Draw a random Villain and complete 2 Fight Rounds against him, then the Villain is removed.'],
         ['Temple Treasure', 'The Hero has intercepted a cargo crate containing a stolen Artifact from a distant land and has "liberated" it from the Mob. The Hero gains a Temple Treasure Artifact.']
       ] } }
     ] },
@@ -252,7 +252,7 @@
         ['', '*Nigel Harrington', '3', '2', '3', '4', '1', '6', 'Marksman, Pride, Hunter']
       ] } },
       { p: 'After the Heroes are selected, each player draws two "Personal Mission" cards and discards one of them. Personal Mission cards give each Hero some extra backstory and offer a small reward if the mission is completed. Once a Personal Mission is completed, another card is drawn. The table below lists the initial Personal Missions and the ones selected.' },
-      { note: 'Note: A Hero in a City during their Adventure Phase may spend 2 Glory to draw a new Personal Mission card and then discard back down to only 1 mission.' },
+      { note: 'Note: A Hero in a City during their Adventure Phase may, once per turn, spend 2 Glory to draw a new Personal Mission card and then discard back down to only 1 mission.' },
       { img: card('mission-trend.jpg', 'Personal Mission card: Trend Setter', 'A Personal Mission card: Trend Setter, with a reward of 2 Glory.') },
       { table: { cap: 'Personal Mission table (* selected for play)', cls: 'pg-sel', head: ['Hero', 'Mission', 'Description'], rows: [
         ['Jenny Butler', 'High Flying Adventure', 'Steal Fortune from a Nazi Zeppelin or destroy an Outpost'],
@@ -354,10 +354,11 @@
       'It is written for a cooperative game with the Advanced Elements and four extras: Rise of the Crimson Hand, Treasure Hunters, Danger Pack 1 and Sands of Cairo. The Docks come from Treasure Hunters, so not everything applies to a base box game.',
       'The turn table is the cooperative turn. In the competitive game the Villain Phase has two steps (the Zeppelin moves, then Villains adventure) and no Villain Event is drawn.',
       'Appendix A holds the author\'s house rules: heal 1 wound on a Sea Adventure roll of 2 or 3, and no selling in Berlin (Nazis) or Chicago (Mob), with +2 Fight Dice and +2 Wounds for their villains and enemies there. None of these are in the rulebook. They also change the phase table in this guide, which shows the original 2-3 "no effect" result.',
-      'Personal Missions, and spending 2 Glory in a city to swap one, are in the community Complete Rulebook but not in the Revised Edition rulebook.',
+      'Personal Missions, and spending 2 Glory in a city to swap one, come from the official Treasure Hunters rulebook, not the Revised Edition rulebook.',
       'The hero and villain write-ups, and the example, give the author\'s opinions and play style, such as calling cooperative play the most enjoyable.'
     ],
     changes: [
+      'Checked against the official Treasure Hunters rulebook: a Villain Run In now says the Villain is removed afterwards, and swapping a Personal Mission for 2 Glory is marked as once per turn.',
       'Names made consistent: Li Mei Chen (the guide also had Le Mei and Li Lei), Shelly Hargrove (also Shelley), Angelica Hamilton (also Hamiliton), "Icebox" Eddie Falcone (also "Ice Box"), Sergei Eisenstein, and Black Market and Underworld Contacts written out in full.',
       'Spelling and wording slips fixed: Foreword, world-renowned, Novus Ordo Seclorum, elusive, Bengal Tiger, "piece of the action", Double-Cross ("lose 1 Fortune or discard 1 Ally", as in the rulebook), Shanghai, Move Phase, comprises, complementary, and a few stray commas.',
       'Dudley\'s chance of reaching Western Europe was given as 50%. He needs a 3 or higher on a D6, so it is about 67%.',

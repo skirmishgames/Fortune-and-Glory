@@ -266,7 +266,7 @@
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
         tile('#/setup', 'scroll-unfurled', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
         tile('#/players', 'spell-book', 'Players guide', 'A community guide with every hero and villain, and a full cooperative turn played out, as a web page. Author unknown.'),
-        tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase and the Vile organizations as printable sheets.'),
+        tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase, the Vile organizations and Major City epic events as printable sheets.'),
         tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.'),
         tile('#/tips', 'torch', 'Table tips', `${nTips} ways to make a game faster, friendlier, tougher or more cinematic, with ready-made sets.`),
         tile('#/faq', 'crystal-ball', 'FAQ', `${nFaq} answers on tests, fights, villains, the Vile organizations and the workshop. Searchable.`)),
@@ -774,9 +774,11 @@
     };
     const opts = h('section', { class: 'panel' }, h('h2', {}, 'Optional rules from the rulebook'), h('p', { class: 'muted', style: 'margin-top:0' }, 'Use any of these if everyone agrees before the game begins.'),
       ...D.options.map(([q, a]) => h('details', { class: 'faq' }, h('summary', {}, q), h('div', { class: 'faq-a', html: `<p>${B.md(a)}</p>` }))));
+    const exp = h('section', { class: 'panel' }, h('h2', {}, 'Expansion add-ons'), h('p', { class: 'muted', style: 'margin-top:0' }, 'From the Rise of the Crimson Hand and Treasure Hunters rulebooks. Add any of them one at a time.'),
+      ...D.expansions.map(([q, a]) => h('details', { class: 'faq' }, h('summary', {}, q), h('div', { class: 'faq-a', html: `<p>${md(a)}</p>` }))));
     view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Setup guide')),
       h('p', {}, 'Pick how you are playing and follow the steps. Summaries of the Revised Edition rulebook and the official Vile Organization cards: when they say otherwise, they win.'),
-      tabs, body, opts,
+      tabs, body, opts, exp,
       h('div', { class: 'panel' }, h('p', { style: 'margin:0' }, 'Once you are set up, the ', h('a', { href: '#/reference' }, 'Quick reference'), ' sheets cover each round, and the ', h('a', { href: '#/faq' }, 'FAQ'), ' covers the rest.')));
     show();
   };
