@@ -92,16 +92,26 @@
     smallCaps(ctx, label, x + (w - sl * 0.6) / 2, cy, w, fs * 1.12, { color: '#fffdf2', stroke: '#1d1408', strokeW: fs * 0.2 });
     return w;
   };
-  const xMark = (ctx, cx, cy, s) => {
-    ctx.save(); ctx.translate(cx, cy); ctx.lineCap = 'round';
-    const blade = (rot) => {
-      ctx.save(); ctx.rotate(rot);
-      ctx.beginPath(); ctx.moveTo(-s * 0.48, 0); ctx.lineTo(s * 0.36, -s * 0.07); ctx.lineTo(s * 0.5, 0); ctx.lineTo(s * 0.36, s * 0.07); ctx.closePath();
-      ctx.fillStyle = '#6f8fb8'; ctx.fill(); ctx.lineWidth = s * 0.05; ctx.strokeStyle = '#1e2c44'; ctx.stroke();
-      ctx.fillStyle = '#1e2c44'; ctx.fillRect(-s * 0.48, -s * 0.09, s * 0.16, s * 0.18);
-      ctx.restore();
-    };
-    blade(Math.PI / 4); blade(-Math.PI / 4); ctx.restore();
+  /* Success mark as printed in the game: a dark four-pointed star (an X with concave sides and a bright hub).
+     Deadly marks sit on a red glow, as on the official Deadly Trap and High Speed Car Chase cards. */
+  const xGlow = (ctx, x, cy, w, h) => {
+    const k = Math.abs(ctx.getTransform().a) || 1;
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,92,24,.95)'; ctx.shadowBlur = h * 0.3 * k; R.rr(ctx, x - h * 0.02, cy - h * 0.38, w + h * 0.04, h * 0.76, h * 0.34); ctx.fillStyle = '#b7210f'; ctx.fill();
+    ctx.shadowBlur = 0; const g = ctx.createLinearGradient(0, cy - h * 0.34, 0, cy + h * 0.34); g.addColorStop(0, '#d8431e'); g.addColorStop(0.5, '#c42a12'); g.addColorStop(1, '#a8200e');
+    R.rr(ctx, x - h * 0.02, cy - h * 0.38, w + h * 0.04, h * 0.76, h * 0.34); ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+  };
+  const xMark = (ctx, cx, cy, s, deadly) => {
+    const R0 = s * 0.5, pts = [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return [Math.cos(a) * R0, Math.sin(a) * R0]; });
+    ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const star = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 0; k < 4; k++) { const n = pts[(k + 1) % 4], m = [(pts[k][0] + n[0]) / 2 * 0.16, (pts[k][1] + n[1]) / 2 * 0.16]; ctx.quadraticCurveTo(m[0], m[1], n[0], n[1]); } ctx.closePath(); };
+    star(); ctx.fillStyle = deadly ? '#2b0f0b' : '#26262f'; ctx.fill(); ctx.lineWidth = s * 0.085; ctx.strokeStyle = deadly ? '#1a0604' : '#101018'; ctx.stroke();
+    /* metal glints along each arm and a bright hub */
+    ctx.strokeStyle = deadly ? '#f3b9a2' : '#d9dbe6'; ctx.lineWidth = s * 0.045;
+    pts.forEach(([x, y], k) => { ctx.beginPath(); ctx.moveTo(x * 0.18, y * 0.18); ctx.lineTo(x * 0.78, y * 0.78); ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.085, 0, Math.PI * 2); ctx.fillStyle = deadly ? '#ff7a55' : '#c9ccdb'; ctx.fill(); ctx.lineWidth = s * 0.03; ctx.strokeStyle = deadly ? '#3a0e08' : '#101018'; ctx.stroke();
+    ctx.restore();
   };
   R.xMark = xMark;
   const targetDisc = (ctx, cx, cy, r, text) => {
@@ -119,7 +129,8 @@
     if (!draw) return total;
     skillTag(ctx, t.skill, label, x, cy, h); let cx = x + tw - h * 0.1;
     targetDisc(ctx, cx + r, cy, r, t.skill === 'sneak' ? String(t.target || 3) : `${t.target || 5}+`); cx += r * 2 + h * 0.12;
-    for (let i = 0; i < succ; i++) { xMark(ctx, cx + h * 0.39, cy, h * 0.78); cx += h * 0.78; }
+    if (t.deadly && succ) xGlow(ctx, cx, cy, succ * h * 0.78, h * 0.78);
+    for (let i = 0; i < succ; i++) { xMark(ctx, cx + h * 0.39, cy, h * 0.9, !!t.deadly); cx += h * 0.78; }
     if (note) { ctx.font = `italic 400 ${h * 0.7}px ${GOUDY}`; ctx.fillStyle = INK; ctx.textBaseline = 'middle'; ctx.fillText(note, cx, cy + h * 0.05); ctx.textBaseline = 'alphabetic'; }
     return total;
   };
@@ -136,6 +147,7 @@
       if (c === '{') { const j = s.indexOf('}', i); if (j > i) { const tag = s.slice(i + 1, j).toLowerCase(); push();
         if (FG.SKILLS[tag]) toks.push({ tag, label: FG.SKILLS[tag].label + ':' });
         else if (tag === 'x') toks.push({ x: true });
+        else if (tag === 'dx' || tag === 'deadly') toks.push({ x: true, deadly: true });
         else if (tag === 'glory' || tag === 'fortune') toks.push({ t: tag[0].toUpperCase() + tag.slice(1), b: true, i: it });
         else toks.push({ t: '{' + tag + '}', b, i: it });
         i = j; continue; } }
@@ -147,7 +159,7 @@
     toks.forEach(tk => {
       if (tk.br) words.push({ br: true });
       else if (tk.tag) words.push({ tag: tk.tag, label: tk.label, w: skillTag(ctx, tk.tag, tk.label, 0, 0, size * 1.08, false) });
-      else if (tk.x) words.push({ x: true, w: size * 0.85 });
+      else if (tk.x) words.push({ x: true, deadly: tk.deadly, w: size * 0.85 });
       else tk.t.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s+$/.test(p)) words.push({ sp: true }); else { ctx.font = fontFor(size, tk.i, o.sans); words.push({ t: p, b: tk.b, i: tk.i, w: ctx.measureText(p).width * (tk.b ? 1.02 : 1), font: ctx.font }); } });
     });
     ctx.font = `400 ${size}px ${GOUDY}`; const spW = ctx.measureText(' ').width;
@@ -170,7 +182,7 @@
       ln.ws.forEach(wd => {
         cx += wd.lead || 0;
         if (wd.tag) skillTag(ctx, wd.tag, wd.label, cx, by - L.size * 0.3, L.size * 1.08);
-        else if (wd.x) xMark(ctx, cx + wd.w / 2, by - L.size * 0.3, L.size * 0.85);
+        else if (wd.x) { if (wd.deadly) xGlow(ctx, cx, by - L.size * 0.3, wd.w, L.size * 0.85); xMark(ctx, cx + wd.w / 2, by - L.size * 0.3, L.size * 0.85, wd.deadly); }
         else { ctx.font = wd.font; ctx.fillStyle = o.color || INK; ctx.fillText(wd.t, cx, by); if (wd.b) { ctx.lineWidth = L.size * 0.032; ctx.strokeStyle = o.color || INK; ctx.strokeText(wd.t, cx, by); } }
         cx += wd.w;
       });

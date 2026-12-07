@@ -111,15 +111,16 @@
     t = t || { skill: 'agility', target: 5, succ: 1 };
     const sk = h('select', {}, allowNone ? h('option', { value: '' }, 'No test') : null, ...FG.TEST_SKILLS.map(([k, l]) => h('option', { value: k, selected: t.skill === k }, l)));
     const tg = numSel(t.target || 5, 1, 6, t.skill === 'sneak' ? '' : '+'); const sc = numSel(t.succ || 1, 1, 6, ' X');
+    const dd = h('input', { type: 'checkbox', checked: !!t.deadly });
     const note = h('input', { type: 'text', value: t.note || '', placeholder: 'Note, e.g. (Driving)' });
     const cl = h('input', { type: 'text', value: t.label || '', placeholder: 'Label, e.g. Any skill' });
     const box = h('div', { class: 'test-row' },
       h('div', {}, h('span', { class: 'mini' }, 'Skill'), sk), h('div', {}, h('span', { class: 'mini' }, t.skill === 'sneak' ? 'Search dice' : 'Target'), tg),
-      h('div', { style: t.skill === 'sneak' ? 'visibility:hidden' : '' }, h('span', { class: 'mini' }, 'Successes'), sc),
+      h('div', { style: t.skill === 'sneak' ? 'visibility:hidden' : '' }, h('span', { class: 'mini' }, 'Successes'), sc, h('label', { class: 'mini', style: 'display:flex;gap:.3rem;align-items:center;margin-top:.25rem', title: 'Red glow behind the success marks, as on the deadliest official dangers' }, dd, 'Deadly (red)')),
       onRemove ? h('button', { type: 'button', class: 'btn danger small', onclick: onRemove, 'aria-label': 'Remove test' }, '✕') : h('span'),
       t.skill === 'custom' ? h('div', { class: 'clabel' }, cl) : null, t.skill ? h('div', { class: 'note' }, note) : null);
-    const emit = () => onChange(sk.value ? { skill: sk.value, target: +tg.value, succ: +sc.value, note: note.value || undefined, label: cl.value || undefined } : null);
-    [tg, sc, note, cl].forEach(e => e.addEventListener('input', emit)); sk.addEventListener('change', () => { emit(); });
+    const emit = () => onChange(sk.value ? { skill: sk.value, target: +tg.value, succ: +sc.value, deadly: dd.checked || undefined, note: note.value || undefined, label: cl.value || undefined } : null);
+    [tg, sc, note, cl].forEach(e => e.addEventListener('input', emit)); dd.addEventListener('change', emit); sk.addEventListener('change', () => { emit(); });
     return box;
   };
 
@@ -137,7 +138,7 @@
         case 'head': form.appendChild(h('div', { class: 'sec-head' }, f.label)); break;
         case 'text': { const i = h('input', { type: 'text', value: v || '', list: f.list === 'cities' ? 'city-list' : null }); i.oninput = () => set(f.k, i.value); form.appendChild(field(f.label, i)); break; }
         case 'area': { const i = h('textarea', { rows: 3 }, ''); i.value = v || ''; i.oninput = () => set(f.k, i.value);
-          form.appendChild(field(f.label, i, f.k.endsWith('text') || f.k === 'objective' || f.k === 'reward' ? 'Use **bold**, *italic*, {combat} {agility} {cunning} {lore} for coloured skill words and {x} for a success mark.' : null)); break; }
+          form.appendChild(field(f.label, i, f.k.endsWith('text') || f.k === 'objective' || f.k === 'reward' ? 'Use **bold**, *italic*, {combat} {agility} {cunning} {lore} for coloured skill words {x} for a success mark and {dx} for a deadly (red) one.' : null)); break; }
         case 'num': { const i = h('input', { type: 'number', value: v == null ? '' : v, min: f.min, max: f.max, inputmode: 'numeric' }); i.oninput = () => set(f.k, i.value === '' ? '' : +i.value); form.appendChild(field(f.label, i)); break; }
         case 'select': { const i = h('select', {}, ...f.opts.map(([a, b]) => h('option', { value: a, selected: v === a }, b))); i.onchange = () => set(f.k, i.value); form.appendChild(field(f.label, i)); break; }
         case 'check': { const i = h('input', { type: 'checkbox', checked: !!v }); i.onchange = () => set(f.k, i.checked, true); form.appendChild(h('label', { class: 'check' }, i, f.label)); break; }
@@ -674,8 +675,8 @@
       h('nav', { class: 'guide-nav' }, ...[['g-start', 'Getting started'], ['g-cards', 'Card types'], ['g-tests', 'Tests and odds'], ['g-adv', 'Writing adventures'], ['g-print', 'Printing'], ['g-art', 'Pictures']].map(([i, t]) => h('a', { class: 'btn alt small', href: '#/guide', onclick: (e) => { e.preventDefault(); document.getElementById(i).scrollIntoView({ behavior: 'smooth' }); } }, t))),
       sec('g-start', 'Getting started',
         P('Everything you make is saved in this browser. Nothing is uploaded unless you choose to submit it. Use **Download backup** on the Home page to keep a copy or move to another device.'),
-        P('Start with a **card set** name for every card you make for one project, for example *The Snows of Nepal*. The set name is printed small on each card and lets you filter, print and export the set together.'),
-        P('In rules text you can write **bold** with double stars, *italic* with single stars, {combat}, {agility}, {cunning} and {lore} for coloured skill words, and {x} for a success mark.')),
+        P('Start with a **card set** name for every card you make for one project, for example *The Snows of Nepal*. The set name is not printed on the cards. It lets you filter, print and export the set together.'),
+        P('In rules text you can write **bold** with double stars, *italic* with single stars, {combat}, {agility}, {cunning} and {lore} for coloured skill words, {x} for a success mark and {dx} for a deadly (red) one.')),
       sec('g-cards', 'Card types',
         anat('danger', 'front', ['The heart of every adventure. The danger side shows the Glory earned, a line of flavour and one or more tests joined by **or** (hero chooses) or **and** (pass all). You can offer a fight instead, either against a card drawn from a deck or against an enemy printed right on the card.', 'Keywords matter: other cards refer to them (Chase, Trap, Animal, Underground). Put **Danger** first.']),
         anat('danger', 'back', ['Players only see this side after failing the danger. It is resolved on their next turn, and failing it knocks the hero out, so it should feel tense but fair. Cliffhangers usually give slightly more Glory than their danger.']),

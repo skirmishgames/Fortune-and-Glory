@@ -65,7 +65,7 @@ const common = (deck) => [
 ];
 const tail = [
   { kind: 'head', label: 'Credits and printing' },
-  { k: 'set', label: 'Set name (printed small on the card)', kind: 'text' },
+  { k: 'set', label: 'Set name (groups your cards; not printed on them)', kind: 'text' },
   { k: 'setIcon', label: 'Set symbol (bottom corner)', kind: 'icon' },
   { k: 'backImg', label: 'Custom back picture for this card (optional, replaces the deck back)', kind: 'back' },
   { k: 'author', label: 'Designer', kind: 'text' },
@@ -445,5 +445,5 @@ FG.testText = (t) => {
   if (!t) return '';
   if (t.skill === 'sneak') return `Sneak test (Search ${t.target || 3})`;
   const label = t.skill === 'custom' ? (t.label || 'Test') : (FG.SKILLS[t.skill] || {}).label;
-  return `${label} ${t.target || 5}+ (${'X'.repeat(t.succ || 1)})${t.note ? ' ' + t.note : ''}`;
+  return `${label} ${t.target || 5}+ (${'X'.repeat(t.succ || 1)}${t.deadly ? ', deadly' : ''})${t.note ? ' ' + t.note : ''}`;
 };
