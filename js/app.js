@@ -263,7 +263,7 @@
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
         tile('#/setup', 'scroll-unfurled', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
-        tile('#/players', 'spell-book', 'Players guide', 'A 30-page community guide with every hero and villain, and a full cooperative turn played out. Author unknown.'),
+        tile('#/players', 'spell-book', 'Players guide', 'A community guide with every hero and villain, and a full cooperative turn played out, as a web page. Author unknown.'),
         tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase and the Vile organizations as printable sheets.'),
         tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.'),
         tile('#/tips', 'torch', 'Table tips', `${nTips} ways to make a game faster, friendlier, tougher or more cinematic, with ready-made sets.`),
@@ -779,23 +779,125 @@
     show();
   };
 
-  /* Players guide (community PDF, author unknown) */
-  V.players = () => {
+  /* Players guide (community guide, author unknown) as a web page */
+  V.players = (params) => {
     tab('players');
-    const D = FG.PLAYERS_GUIDE; const at = (n) => `${D.file}#page=${n}`;
+    const D = FG.PLAYERS_GUIDE;
+    const md = (t) => h('p', { html: B.md(t) });
+    const sec = (id) => `pg-${id}`;
+    const chips = (names, vals) => h('div', { class: 'pg-stats' }, ...names.map((n, i) => h('span', { class: 'pg-stat' }, h('b', {}, vals[i]), h('i', {}, n))));
+    const person = (o, kind) => h('article', { class: 'pg-card', id: sec((kind === 'hero' ? 'hero-' : 'villain-') + o.id) },
+      h('img', { src: `docs/guide/h-${o.id}.jpg`, alt: `${o.name}, ${o.role}`, width: 220, height: 240 }),
+      h('div', { class: 'pg-card-body' },
+        h('h3', {}, o.name, h('span', {}, o.role)),
+        kind === 'hero' ? h('p', { class: 'pg-meta' }, 'Starts in ', h('b', {}, o.start)) : h('p', { class: 'pg-meta' }, h('b', {}, o.org === 'Crimson Hand' ? 'Order of the Crimson Hand' : o.org === 'Nazi' ? 'Nazis' : 'The Mob')),
+        kind === 'hero' ? chips(['Combat', 'Agility', 'Cunning', 'Lore', 'Defense', 'Wounds'], o.st) : chips(['Search', 'Combat', 'Defense', 'Wounds'], o.st),
+        h('p', { class: 'pg-abil' }, h('span', {}, kind === 'hero' ? 'Abilities' : 'Abilities'), ' ', o.ab.join(', ')),
+        ...o.bio.map(md), ...o.play.map(t => h('p', { class: 'pg-play', html: B.md(t) }))));
+    const table = (t) => {
+      const el = h('table', { class: 'pg-table ' + (t.cls || '') }, t.cap ? h('caption', {}, t.cap) : null,
+        h('thead', {}, h('tr', {}, ...t.head.map(x => h('th', {}, x)))),
+        h('tbody', {}, ...t.rows.map(r => h('tr', {}, ...r.map((c, i) => h('td', { class: t.num && i > (t.hero ? 1 : 0) && /^\d+$/.test(c) ? 'n' : null, 'data-label': t.head[i] }, c))))));
+      return h('div', { class: 'pg-scroll' }, el);
+    };
+    const avg = (rows, i) => (rows.reduce((a, r) => a + r[i], 0) / rows.length).toFixed(2);
+    const heroTable = () => {
+      const rows = D.heroes.map(x => [x.name, x.start, ...x.st]);
+      const head = ['Name', 'Starting location', 'Combat', 'Agility', 'Cunning', 'Lore', 'Defense', 'Wounds'];
+      const t = table({ cap: 'Hero table', head, rows: rows.map(r => r.map(String)), num: true, hero: false });
+      t.querySelector('tbody').append(h('tr', { class: 'pg-avg' }, h('td', {}, 'Averages'), h('td', {}), ...[2, 3, 4, 5, 6, 7].map(i => h('td', { class: 'n' }, avg(rows, i)))));
+      return t;
+    };
+    const villainTable = () => {
+      const rows = D.villains.map(x => [x.name, x.org, ...x.st, x.ab.join(', ')]);
+      const t = table({ cap: 'Villain table', head: ['Name', 'Faction', 'Search', 'Combat', 'Defense', 'Wounds', 'Abilities'], rows: rows.map(r => r.map(String)) });
+      t.querySelectorAll('tbody tr').forEach(tr => [2, 3, 4, 5].forEach(i => tr.children[i].classList.add('n')));
+      t.querySelector('tbody').append(h('tr', { class: 'pg-avg' }, h('td', {}, 'Averages'), h('td', {}), ...[2, 3, 4, 5].map(i => h('td', { class: 'n' }, avg(rows, i))), h('td', {})));
+      return t;
+    };
+    const img = (i, small) => h('figure', { class: 'pg-fig' + (small ? ' sm' : '') }, h('img', { src: i.src, alt: i.alt }), i.cap ? h('figcaption', {}, i.cap) : null);
+    const list = (rows) => h('ul', { class: 'pg-steps' }, ...rows.map(r => h('li', {}, r[0])));
+    const block = (b) => {
+      if (b.p) return md(b.p);
+      if (b.h) return h('h3', {}, b.h);
+      if (b.tip) return h('p', { class: 'pg-tip', html: B.md(b.tip) });
+      if (b.note) return h('p', { class: 'pg-note', html: B.md(b.note) });
+      if (b.quote) return h('blockquote', { class: 'pg-quote' }, h('p', {}, b.quote), h('p', {}, b.more));
+      if (b.img) return img(b.img);
+      if (b.imgs) return h('div', { class: 'pg-figs' }, ...b.imgs.map(i => img(i, b.small)));
+      if (b.table) return table(b.table);
+      if (b.heroes) return h('div', { class: 'pg-cards' }, ...D.heroes.map(x => person(x, 'hero')));
+      if (b.villains) return h('div', { class: 'pg-cards' }, ...D.villains.filter(x => x.org === b.villains).map(x => person(x, 'villain')));
+      if (b.herotable) return heroTable();
+      if (b.villaintable) return villainTable();
+      if (b.terrain) return h('div', { class: 'pg-terrain' }, ...b.terrain.map(([ic, t, d]) => h('div', { class: 'pg-ter' }, h('img', { src: `docs/guide/t-${ic}.png`, alt: '', width: 56, height: 56 }), h('div', {}, h('b', {}, t), ' ', d))));
+      if (b.arts) return h('div', { class: 'pg-arts' }, ...b.arts.map(([loc, name, fs, f, d]) => h('div', { class: 'pg-art' }, h('div', { class: 'pg-art-h' }, h('b', {}, name), h('span', {}, loc)), h('div', { class: 'pg-art-img' }, ...fs.map(f2 => h('img', { src: G(f2), alt: '' }))), h('div', { class: 'pg-art-f' }, `Fortune ${f}, Dangers ${d}`))));
+      if (b.phases) return h('div', { class: 'pg-phases' }, ...b.phases.map(ph => h('div', { class: 'pg-phase' },
+        h('h3', {}, h('span', { class: 'pg-num' }, ph.n), ph.t), ph.sub ? h('p', { class: 'pg-sub' }, ph.sub) : null,
+        ph.rows ? list(ph.rows) : null,
+        ...(ph.parts || []).map(pt => h('div', { class: 'pg-part' }, h('h4', {}, pt.t), list(pt.rows))))));
+      if (b.log) return h('div', { class: 'pg-log' }, h('h4', {}, b.log.t), ...b.log.lines.map(md));
+      if (b.adv) return h('div', {}, ...b.adv.map(a => h('div', { class: 'pg-adv' }, h('h4', {}, a.who), h('dl', {}, ...a.rows.flatMap(r => [h('dt', {}, r[0]), h('dd', {}, r[1])])), a.after ? h('p', { class: 'pg-after' }, a.after) : null)));
+      return null;
+    };
+    const G = (f) => 'docs/guide/' + f;
+
+    /* contents */
+    const groups = []; D.sections.forEach(s => { let g = groups.find(x => x.name === s.group); if (!g) groups.push(g = { name: s.group, items: [] }); g.items.push(s); });
+    groups.push({ name: 'About this version', items: [{ id: 'notes', title: 'What changed and what checks out' }] });
+    const subsOf = (s) => s.id === 'heroes' ? D.heroes.map(x => ['hero-' + x.id, x.name]) : s.blocks && s.blocks.some(b => b.villains) ? D.villains.filter(v => v.org === s.blocks.find(b => b.villains).villains).map(x => ['villain-' + x.id, x.name]) : [];
+    const links = [];
+    const navLink = (id, text, cls) => { const a = h('a', { href: `#/players?s=${id}`, 'data-s': id, class: cls }, text); links.push(a); return a; };
+    const navItem = (s) => { const sb = subsOf(s); return h('li', {}, navLink(s.id, s.title), sb.length ? h('ul', { class: 'pg-sub-nav' }, ...sb.map(([i, t]) => h('li', {}, navLink(i, t)))) : null); };
+    const nav = h('details', { class: 'pg-nav' }, h('summary', {}, 'Contents'),
+      h('nav', { 'aria-label': 'Players guide contents' }, ...groups.map(g => h('div', { class: 'pg-ng' }, h('h4', {}, g.name), h('ul', {}, ...g.items.map(navItem))))));
+
+    let moved = false; ['wheel', 'touchmove', 'keydown'].forEach(ev => window.addEventListener(ev, () => { moved = true; }, { passive: true }));
+    const go = (id) => {
+      const el = document.getElementById(sec(id)); if (!el) return;
+      moved = false;
+      el.scrollIntoView({ block: 'start' });
+      /* images above the target may still be loading and push it down, so re-align a couple of times */
+      [400, 1200].forEach(ms => setTimeout(() => { if (!moved && document.getElementById(sec(id))) el.scrollIntoView({ block: 'start' }); }, ms));
+      history.replaceState(null, '', `#/players?s=${id}`);
+      if (window.matchMedia('(max-width: 900px)').matches) nav.open = false;
+    };
+    nav.addEventListener('click', (e) => { const a = e.target.closest('a[data-s]'); if (a) { e.preventDefault(); go(a.dataset.s); } });
+    nav.open = !window.matchMedia('(max-width: 900px)').matches;
+
+    const main = h('div', { class: 'pg-main' },
+      ...D.sections.map(s => h('section', { class: 'panel pg-sec', id: sec(s.id) }, h('h2', {}, s.title), ...s.blocks.map(block))),
+      h('section', { class: 'panel pg-sec', id: sec('notes') }, h('h2', {}, 'What changed and what checks out'),
+        h('p', {}, 'This page is a lightly modified version of the original guide. The original PDF is kept as published and can be downloaded above.'),
+        h('h3', {}, 'What was changed'), h('ul', {}, ...D.changes.map(t => h('li', {}, t))),
+        h('h3', {}, 'What checks out'), h('ul', {}, ...D.checks.map(t => h('li', {}, t))),
+        h('h3', {}, 'Things to know before you rely on it'), h('ul', {}, ...D.cautions.map(t => h('li', {}, t)))),
+      h('div', { class: 'panel' }, h('p', { style: 'margin:0', html: 'Shared as a free community document. Fortune and Glory, its artwork and its characters belong to Flying Frog Productions. For the official rules, see the Revised Edition rulebook; the <a href="#/setup">Setup guide</a>, <a href="#/reference">Quick reference</a> and <a href="#/faq">FAQ</a> follow it.' })));
+
     view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Players guide')),
       h('section', { class: 'panel pg-head' },
-        h('a', { href: D.file, target: '_blank', rel: 'noopener', class: 'pg-cover' }, h('img', { src: D.cover, alt: 'First page of the Players Guide and Illustrated Example of Play', loading: 'lazy' })),
+        h('a', { href: D.file, target: '_blank', rel: 'noopener', class: 'pg-cover' }, h('img', { src: D.cover, alt: 'First page of the original PDF' })),
         h('div', {},
           h('h2', { style: 'margin-top:0' }, 'Players guide and illustrated example of play'),
-          h('p', {}, `A ${D.pages}-page community guide to the game, the heroes and the Vile Organizations, followed by a full cooperative turn played out with the dice rolls and odds shown. It works well next to the rulebook.`),
-          h('p', { html: `<strong>Author unknown.</strong> The file carries no credit, and its properties show only a computer user name and a December 2015 date. If you wrote it, or know who did, email <a href="mailto:${CONTACT}">${CONTACT}</a> and it will be credited or removed, whichever you prefer.` }),
-          h('div', { class: 'row' }, h('a', { class: 'btn', href: D.file, target: '_blank', rel: 'noopener' }, 'Open the guide (PDF)'), h('a', { class: 'btn alt', href: D.file, download: 'Fortune_and_Glory_Players_Guide.pdf' }, 'Download'), h('span', { class: 'small muted' }, `${D.pages} pages, ${D.size}`)))),
-      h('section', { class: 'panel' }, h('h2', {}, 'What is in it'), h('p', { class: 'muted', style: 'margin-top:0' }, 'Each link opens the PDF at that page.'),
-        ...D.contents.flatMap(g => [h('h3', {}, g.title), h('ul', { class: 'pg-toc' }, ...g.items.map(([t, n]) => h('li', {}, h('a', { href: at(n), target: '_blank', rel: 'noopener' }, t), h('span', { class: 'pg-n' }, ' p. ' + n))))])),
-      h('section', { class: 'panel' }, h('h2', {}, 'What checks out'), h('ul', {}, ...D.checks.map(t => h('li', {}, t)))),
-      h('section', { class: 'panel' }, h('h2', {}, 'Things to know before you rely on it'), h('ul', {}, ...D.cautions.map(t => h('li', {}, t)))),
-      h('div', { class: 'panel' }, h('p', { style: 'margin:0', html: 'The guide is shared here unchanged as a free community document. Fortune and Glory, its artwork and its characters belong to Flying Frog Productions. For the official rules, see the Revised Edition rulebook; the <a href="#/setup">Setup guide</a>, <a href="#/reference">Quick reference</a> and <a href="#/faq">FAQ</a> follow it.' })));
+          h('p', {}, 'A community guide to the game, the twelve Heroes and the three Vile Organizations, followed by a full cooperative turn played out with the dice rolls and odds shown. It works well next to the rulebook.'),
+          h('p', { html: `<strong>Author unknown.</strong> The original file carries no credit, and its properties show only a computer user name and a December 2015 date. If you wrote it, or know who did, email <a href="mailto:${CONTACT}">${CONTACT}</a> and it will be credited or removed, whichever you prefer.` }),
+          h('p', { html: `<strong>This is a slightly modified version.</strong> Names, typos and a few details are corrected (<a href="#/players?s=notes" data-s="notes">see what changed</a>). The original PDF is unchanged.` }),
+          h('div', { class: 'row' }, h('a', { class: 'btn alt', href: D.file, download: 'Fortune_and_Glory_Players_Guide_original.pdf' }, 'Download the original PDF'), h('a', { class: 'btn alt', href: D.file, target: '_blank', rel: 'noopener' }, 'Open it'), h('span', { class: 'small muted' }, `${D.pages} pages, ${D.size}`)))),
+      h('div', { class: 'pg-wrap' }, nav, main));
+    view.querySelector('.pg-head a[data-s]').addEventListener('click', (e) => { e.preventDefault(); go('notes'); });
+
+    /* highlight the section being read */
+    const byId = new Map(links.map(a => [a.dataset.s, a]));
+    const targets = links.map(a => document.getElementById(sec(a.dataset.s))).filter(Boolean);
+    let tick = false;
+    const spy = () => {
+      tick = false; if (!view.contains(nav)) { window.removeEventListener('scroll', onScroll); return; }
+      let cur = null; for (const el of targets) { if (el.getBoundingClientRect().top <= 150) cur = el; else break; }
+      links.forEach(a => a.classList.toggle('on', !!cur && a === byId.get(cur.id.slice(3))));
+    };
+    const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(spy); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const s = params && params.get('s'); if (s) requestAnimationFrame(() => go(s));
   };
 
   /* FAQ */
@@ -878,7 +980,7 @@
       h('p', { html: 'Get the game and its expansions from the <a href="https://flyingfrogproductions.mybigcommerce.com/fortune-and-glory/" target="_blank" rel="noopener">official Flying Frog Productions store</a>.' }),
       h('p', { html: 'Icons from <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Fonts: Alfa Slab One, Rye, Oswald, Crimson Pro, IM Fell English and Cinzel, under the SIL Open Font License. PDFs are made with jsPDF.' }),
       h('p', {}, 'Fan-made entries belong to their designers and are credited on each page.'),
-      h('p', { html: 'The <a href="#/players">Players guide</a> is a community document by an unknown author, shared here unchanged.' }),
+      h('p', { html: 'The <a href="#/players">Players guide</a> is a community document by an unknown author, shared here as a slightly corrected web version, with the original PDF available to download.' }),
       h('h2', {}, 'Contact'),
       h('p', { html: `Made by <a href="https://boardgamegeek.com/profile/slyfoxbgg">Ivan</a>. Questions, ideas, bugs and submissions: <a href="mailto:${CONTACT}">${CONTACT}</a>.` }),
       h('p', { html: 'More tools for skirmish and adventure games at <a href="https://skirmishgames.app">skirmishgames.app</a>.' })));
@@ -904,7 +1006,7 @@
       else if (parts[0] === 'guide') await V.guide();
       else if (parts[0] === 'reference') await V.reference(params);
       else if (parts[0] === 'setup') V.setup(params);
-      else if (parts[0] === 'players') V.players();
+      else if (parts[0] === 'players') V.players(params);
       else if (parts[0] === 'faq') V.faq(params);
       else if (parts[0] === 'tips') V.tips(params);
       else if (parts[0] === 'about') V.about();

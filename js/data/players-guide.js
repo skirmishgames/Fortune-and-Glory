@@ -1,48 +1,358 @@
-/* Community Players Guide (author unknown). The PDF is hosted unchanged in docs/. Page numbers are the guide's own. */
+/* Community Players Guide (author unknown), as a web page.
+   The text is a lightly corrected copy of the original PDF (kept unchanged in docs/). Page numbers are the PDF's own.
+   Block types: p, h, ul, tip, note, quote, img, imgs, table, log, heroes, villains, nums. */
 (function () {
   const FG = window.FG = window.FG || {};
+  const G = 'docs/guide/';
+
+  /* Stats are Combat, Agility, Cunning, Lore, Defense, Wounds. */
+  const HEROES = [
+    { id: 'jake', name: 'Jake Zane', role: 'Flying Ace', start: 'San Francisco', st: [4, 4, 2, 2, 1, 5], ab: ['Brash'],
+      bio: ['Jake Zane is an American adventurer and pilot extraordinaire who has joined the international effort to stop these vile organizations from recovering ancient objects of power. Jake is impulsive and brash, which often leads him into difficult situations, but he seems to have the innate ability to extract himself when things get out of control.'],
+      play: ['Players will want to take advantage of Jake\'s excellent Combat and Agility skills. His **Brash** ability makes him more effective when participating in combined adventures and when operating in regions that contain a Villain.'] },
+    { id: 'li-mei', name: 'Li Mei Chen', role: 'Night Club Singer', start: 'Hong Kong', st: [3, 5, 3, 2, 1, 4], ab: ['Martial Arts', 'Stealth'],
+      bio: ['The beautiful and talented Li Mei Chen is well known in the Far East as a popular singer and night club performer. What is generally not known is that she is a member of an ancient religious order known as the Silent Dragon, and she has been skillfully trained in the martial arts from a young age. She has become aware that vile organizations are seeking ancient artifacts of great power, and she has chosen to follow the tenets of her Order and to use the skills she has acquired to oppose them and their sinister plans.'],
+      play: ['Li Mei\'s strengths are centered on her superior Agility skill of 5 and her **Martial Arts** ability. Martial Arts is much more valuable than it may initially appear. While she is not using a Gun, once per Fight Round it can be used offensively (to re-roll her own missed Fight Dice) or defensively (to force her opponent to re-roll one of their successes), potentially minimizing her susceptibility to wound damage. Her **Stealth** ability lets her re-roll a single die once per Sneak Test.'] },
+    { id: 'duke', name: 'Duke Dudley', role: 'British Lord', start: 'London', st: [3, 3, 3, 4, 1, 5], ab: ['Wealth', 'Patriot'],
+      bio: ['Lord John Dudley is a wealthy international playboy and heir to the fortune of the House of Dud. He comes from a long tradition of military men, his father having lost his life during the Battle of the Somme in the Great War. Following his father\'s death, John inherited the title of Duke of the House of Dud. Lord Dudley has developed a deep-seated hatred for the German military, and this aversion has only intensified with the emergence of the Nazis and the establishment of the Third Reich. He has committed his life and his vast fortune to the destruction of what he believes to be a wicked and evil system. He will do whatever it takes to stop the Nazis from recovering the occult artifacts of power that their leadership covets.'],
+      play: ['Dudley\'s **Patriot** ability makes him extremely effective against the Nazis, gaining +2 Fight Dice when he fights Nazi enemies and Villains. He has an outstanding Lore skill of 4, which will help him pass Dangers that involve interpreting ancient symbols or that need an advanced knowledge of ancient history and legends.'] },
+    { id: 'sharon', name: 'Sharon Hunter', role: 'Daring Photographer', start: 'New York', st: [3, 3, 3, 3, 0, 7], ab: ['Contacts', 'Well Traveled'],
+      bio: ['Sharon is the daughter of Harvey Hunter, the managing editor of the world-famous New York Times. However, Sharon is not one to rest on the laurels of others. She has become one of the world\'s most sought-after action photographers, traveling around the world to exotic locations and capturing some of the most recognized images for the front page of The Times, often at risk of great personal peril! However, Sharon has slowly come to realize that there are sinister forces at work in the world and that a pervasive evil is growing in the shadows. She now understands that an urgent need has arisen and that someone must take a stand against the coming darkness, and this is what she has decided to do...'],
+      play: ['Sharon\'s **Contacts** ability is particularly effective when she is opposing the Crimson Hand, as her Allies have a +1 bonus to their Loyalty Ratings. Her **Well Traveled** ability allows her to quickly travel to any location on the globe. This comes in handy late in the game when a Villain is near to securing an artifact that would advance the Villain Track and give the victory to the Vile Organization. Sharon\'s weakness is her lack of Defense, which will hamper her in a Fight. She is strongest when she supports another Hero and when she operates in an urban setting.'] },
+    { id: 'zhukov', name: 'Doctor Zhukov', role: 'Master of Science', start: 'Moscow', st: [4, 2, 5, 2, 1, 6], ab: ['Academic', 'Escape Plan'],
+      bio: ['Doctor Gregor Nikolayevich Zhukov was the top graduate of Leningrad Polytechnic Institute and is one of the greatest scientific minds of the day. His thesis on interdimensional theory has been heralded as the greatest breakthrough since Einstein\'s Theory of General Relativity, which was published in 1915. Dr. Zhukov is a staunch Marxist-Leninist, but he does not allow his politics to supplant his pursuit of science. The Soviet government has given him large grants to fund an advanced weapons research program, but Zhukov has instead used the money to subsidize his fantastic experiments and to underwrite the cost of his expeditions to locate and retrieve ancient artifacts and technology. Zhukov hopes that a deeper understanding of these ancient relics of power will answer the few remaining questions he has about his hypothesis, and that his theories will now become scientific law.'],
+      play: ['Although his **Academic** ability handicaps him during a Fight, his outstanding Cunning skill of 5 along with his **Escape Plan** ability more than make up for this shortcoming. Zhukov is often hampered by his low Agility skill and would benefit from equipment that helps him mitigate it.'] },
+    { id: 'shelly', name: 'Shelly Hargrove', role: 'Race Car Driver', start: 'Paris', st: [3, 4, 3, 2, 1, 4], ab: ['Car', 'Quick Reflexes', 'Spunky'],
+      bio: ['Shelly has managed to rise to the top of the international racing scene and is considered one of the premier drivers in the world. This is quite an accomplishment when one considers that men have almost exclusively dominated the field of race car driving since its conception. Shelly is young, but what she lacks in experience she makes up for in determination. She has been approached by the British Secret Service and recruited to become one of their operatives, using her position in international racing as an excellent cover for her covert operations. MI6 has become concerned with reports that the Nazis and the Mob are scouring the globe looking for ancient artifacts of power, and they have decided to use British nationals to help monitor this activity. Shelly is more than happy to oblige.'],
+      play: ['Shelly\'s **Car** ability will often allow her to reach an artifact location ahead of one of the Villains and gain a valuable head start on the recovery. She has above-average Agility but is sometimes hampered by the limited damage she can sustain.'] },
+    { id: 'jacques', name: 'Jacques Moreau', role: 'Tomb Robber', start: 'Cairo', st: [5, 2, 3, 3, 1, 5], ab: ['Black Market', 'Underworld Contacts', 'Greed'],
+      bio: ['Jacques grew up in Marseilles, France, in terrible poverty. He nearly starved to death during the Great War and vowed that he would never go hungry again. He quickly learned to survive through burglary and by forming associations inside the black market. Jacques\' life has never been an easy one, being at odds with the law on one hand and competing with those who stand in opposition to it on the other! Over the years, Jacques has developed a talent for finding ancient tombs and crypts, and then liberating them of their treasures. It was during just such a "tomb raid" that Moreau was deprived of his left eye. He has developed a deep-rooted anger for the man who took his eye, and his vengeance will not be quenched until he has repaid him in full, and with interest! Jacques\' travels have sent him to exotic locales and exposed him to the darker and seedier corners of the underworld. Even though he is often at odds with "the establishment" governments of the world, he has decided to support their efforts in opposing the vile organizations, as he highly values his personal freedoms and will not yield them to the sinister forces that seek to confiscate them.'],
+      play: ['Jacques has an outstanding Combat skill of 5. His **Black Market** and **Underworld Contacts** abilities allow him to obtain useful equipment and Event cards and to distribute them to his fellow Heroes. His **Greed** ability does present a problem, especially in a cooperative game, where the team must obtain an extra 2 Fortune per Hero in order to win.'] },
+    { id: 'cartwright', name: 'Alexander Cartwright', role: 'Reclusive Novelist', start: 'Rio de Janeiro', st: [3, 4, 2, 4, 1, 6], ab: ['Resourceful'],
+      bio: ['Alexander Cartwright has written numerous best-selling books that detail his many escapades and adventures. He has relocated to Rio de Janeiro to begin outlining his latest writing project. While researching his next work, he stumbled on information about a vile organization attempting to recover ancient artifacts of great power. He has decided to join the effort to stop this organization from fulfilling its quest for world domination.'],
+      play: ['Cartwright\'s vast knowledge of world history, myths, and legends is the reason he has an above-average Lore skill. In addition, his many years of adventuring around the world have made him **Resourceful**, which gives him and his fellow Heroes better opportunities through additional draws from the Event Deck.'] },
+    { id: 'nigel', name: 'Nigel Harrington', role: 'Big Game Hunter', start: 'Bombay', st: [3, 2, 3, 4, 1, 6], ab: ['Marksman', 'Pride', 'Hunter'],
+      bio: ['Sir Nigel Harrington is a veteran of the Great War, having fought with the King\'s African Rifles in the East African Campaign against the wily German commander Paul Erich von Lettow-Vorbeck. Following the war, Nigel decided to remain in Africa, where he developed a love for big-game hunting and safari. Over the years, Nigel has acquired a vast knowledge of native customs and languages and has become an expert in African and Indian lore. Now living in Bombay, Nigel has taken part in many expeditions into the interior of the Indian subcontinent in search of the elusive Bengal Tiger. However, Nigel has acquired a taste for a new kind of prey, and he is now obsessed with finding and retrieving ancient artifacts for the Crown. God save the King!'],
+      play: ['Nigel\'s **Marksman** ability (his Fight Dice hit on 3 to 6 instead of 4 to 6) makes him a force to be reckoned with in any Fight. His experience with native cultures has given him an outstanding Lore skill of 4. His main shortcoming is **Pride**, which stops him from escaping a Fight. This will often lead to the unnecessary loss of equipment and Glory. When playing Nigel it is often a good idea to keep at least 6 Glory tokens in reserve, as this will cover the potential loss of equipment if he is KO\'ed.'] },
+    { id: 'jenny', name: 'Jenny Butler', role: 'Actress', start: 'Los Angeles', st: [2, 3, 3, 3, 1, 5], ab: ['Starlet', 'Competitive'],
+      bio: ['Jenny has become the next rising star in Hollywood, having completed films with leading actors and actresses including Humphrey Bogart, Clark Gable, Carole Lombard, and Cary Grant. She has visited many exotic locations during her film shoots and has developed a love of travel and adventure. Privately, she is deeply troubled by the recent disappearance of her brother. She has since learned that he had become involved with members of the Mob and that they may be involved in his untimely disappearance. Jenny has made a promise to find out what happened to her brother and bring him home, or if that is not possible, she will make those responsible wish they were never born...'],
+      play: ['Jenny begins the game with a balanced set of skills, and her **Starlet** ability allows her to acquire Allies early in the game. Her **Competitive** spirit lets her excel in confrontations against the Mob and strong female personalities.'] },
+    { id: 'angel', name: 'Angel Espinoza', role: 'Grease Monkey', start: 'Mexico City', st: [4, 3, 3, 2, 1, 5], ab: ['Workshop'],
+      bio: ['Angel was a tomboy from an early age. She quickly showed an aptitude for repairing mechanical devices of all kinds, from bicycles and cars to electrical appliances. She recently inherited her father\'s automotive repair shop in Mexico City, following his untimely demise at the hands of a group of banditos. She has a well-developed and quick mind, has acquired a vast technical knowledge of mechanical devices, and is skilled at improvising gadgets when the need arises. She has picked up a great deal of street smarts in a relatively short time and has learned how to defend herself when necessary.'],
+      play: ['Angel\'s **Workshop** ability allows her to acquire powerful Gear cards at a greatly reduced cost. This can often quickly make her the go-to character when a particularly nasty Villain must be defeated or an enemy outpost must be infiltrated and destroyed.'] },
+    { id: 'grant', name: 'Grant Jackson', role: 'Soldier of Fortune', start: 'Cape Town', st: [4, 3, 2, 3, 1, 6], ab: ['Rough and Tumble'],
+      bio: ['Following his outstanding military career in the United States Army, Grant has seen a great deal of injustice around the world and has decided to do something about it by forming a group of like-minded mercenaries known as the "A-Team". He has spent the last eight years traveling the world and helping oppressed people throw off the shackles of oppressive governments. Lately, however, Grant has heard reports from remote areas about "strangers" who have come to towns and villages, scouring the countryside seeking "buried things". In some cases the arrival of these strangers is followed by the appearance of what the locals describe as "strange beasts" and "monsters from beyond".'],
+      play: ['Grant begins the game with a starting Gear card, an outstanding Combat skill and a solid Agility skill. His **Rough and Tumble** ability grants him bonuses when he is adventuring in desert or jungle terrain, so it makes sense to have him operate in the equatorial regions of the board.'] }
+  ];
+
+  /* Stats are Search, Combat, Defense, Wounds. */
+  const VILLAINS = [
+    { id: 'tresa', org: 'Nazi', name: 'Dr. Tresa von Scherbach', role: 'Femme Fatale', st: [4, 3, 1, 6], ab: ['Domination'],
+      bio: ['Nazi archaeologist Doctor Tresa von Scherbach is as dedicated to her profession as she is to her Nazi ideology. Her commitment has seen her rise quickly within the Deutsches Ahnenerbe. She was personally awarded the Goethe-Medaille für Kunst und Wissenschaft (the Goethe Medal for Art and Science) by Reichsführer Himmler for her recent excavations in Tibet, which have proven to be of great propaganda value for the cause of National Socialism. She is as ruthless as she is beautiful and will not deviate from her assigned task to recover artifacts for the Reich Museum in Berlin.'],
+      play: ['Tresa\'s **Domination** ability is extremely powerful: it reduces the Defense rating of all Heroes in her space by 1. In addition, the Allies of any Hero in her space suffer -1 to their Loyalty ratings. This ability will lead to additional wound damage for the Heroes.'] },
+    { id: 'teufel', org: 'Nazi', name: 'Herr Ernst Teufel', role: 'Occult Specialist', st: [4, 4, 0, 8], ab: ['Arcane Lore', 'Knowledge'],
+      bio: ['Herr Teufel is an ardent student of Nazi ideology and a master of the occult sciences. He has written several books on the occult, including works on the Vril Society and (his magnum opus) on the life of H.P. Blavatsky and the Theosophical Society, with his writings having been endorsed by the Führer himself! Ernst has just concluded a personal meeting with Reichsführer Himmler at Wewelsburg Castle, and this discussion has instilled a heightened sense of urgency in him, an urgency to satisfy the Nazi aristocracy by recovering powerful artifacts for the glory of the Third Reich!'],
+      play: ['Herr Teufel\'s **Arcane Lore** ability, if left unchecked, will grow stronger with every artifact the Nazis retrieve, making it more difficult for the Heroes to oppose him. His **Knowledge** ability can make him very effective at recovering artifacts and will often push Heroes to "Press On" for fear that he will snatch the artifact out from beneath their grasp.'] },
+    { id: 'stahl', org: 'Nazi', name: 'Colonel Otto Stahl', role: 'The Iron Fist', st: [3, 5, 1, 7], ab: ['Ruthless'],
+      bio: ['Colonel Otto Stahl has risen within the ranks of the SS at a record pace, having displayed his qualities to his superiors as a member of Group "Imker", the German ground contingent sent to aid Franco in the Spanish Civil War. He developed a reputation for being very ruthless in the execution of his assignments, and was known to take great risks, often risking his personal safety, to complete his mission. He earned the title of the "Iron Fist" for his unorthodox, albeit effective, interrogation techniques.'],
+      play: ['Colonel Stahl does not have the highest Search capability, but his **Ruthless** ability often makes up for his academic limitations. He has an outstanding Combat ability and will make a formidable foe whenever he must be confronted.'] },
+    { id: 'franco', org: 'Mob', name: 'Franco Fedicci', role: 'Mob Boss', st: [5, 4, 0, 9], ab: ['Bodyguards', 'Ambition'],
+      bio: ['Franco Fedicci began his career in the Mob at the tender age of thirteen, scalping tickets to sporting events and stealing cases of liquor from the backs of delivery trucks. Despite his humble beginnings, Franco made steady progress through the "organization" and is now the top boss of the Chicago syndicate and the head of the Fedicci Crime Family. He has just declared himself the "Capo di tutti capi", the Boss of Bosses. Under his direction, the Mob has made great strides in exerting its influence, not only across the United States but around the world, and now has "a piece of the action" in nearly every metropolis in the world.'],
+      play: ['Franco is heavily protected by a throng of bodyguards and is often difficult to hit during combat. Having become the Boss of Bosses, he has great organizational skills and is skilled at organizing and executing the search for artifacts.'] },
+    { id: 'eddie', org: 'Mob', name: '"Icebox" Eddie Falcone', role: 'Hitman', st: [3, 5, 1, 6], ab: ['Killer'],
+      bio: ['"Icebox" Eddie Falcone has built a reputation within the Mob as the go-to guy when a "rub-out" becomes necessary. Eddie\'s weapon of choice has always been the Thompson submachine gun, which he puts to deadly use.'],
+      play: ['Eddie\'s outstanding Combat skill combined with his **Killer** ability forms a powerful combination. On occasion Eddie is asked to lead search groups to locate lost artifacts, but his Search skill is low and he is sometimes out of his league when it comes to locating priceless artifacts.'] },
+    { id: 'mickey', org: 'Mob', name: 'Mickey "The Hammer" Schultz', role: 'The King of Clubs', st: [4, 7, 0, 8], ab: ['Blunt', 'Money Man'],
+      bio: ['Mickey "The Hammer" Schultz has risen within the organization and is now a top operative. His nickname comes from his habit of using a sledgehammer to break the kneecaps of "snitches" and "stool pigeons". He takes a blunt approach to his pursuit of artifacts, which often costs him wounds. He is known as one of the Mob\'s top "wise guys" and is now the top "enforcer" within the Family.'],
+      play: ['Mickey has an outstanding Combat skill of 7 and is capable of inflicting serious damage on his opponents. He has a high constitution and can sustain a great deal of damage before failing. His **Blunt** ability gives him a wound on a 1 or 2 when he searches, and with **Money Man**, a Hero who KOs him in a Fight gains 2 Fortune.'] },
+    { id: 'vanessa', org: 'Mob', name: 'Vanessa Love', role: 'Seductive Singer', st: [4, 4, 1, 5], ab: ['Sabotage'],
+      bio: ['Vanessa Love is known as one of the top nightclub singers on both coasts. She has dazzled audiences with her smoky, sensual voice and elegant demeanor. What her adoring fans do not know is that Vanessa is actually a top operative in the "organization" and one of the family\'s "top earners". She has learned to use her cover as an alluring singer to her advantage. She has become an expert in sabotage and will use her ability to make the lives of her adversaries difficult indeed.'],
+      play: ['Vanessa\'s **Sabotage** ability is very powerful, adding an extra success requirement to all tests performed by the Heroes in her space. She is deceptively dangerous to confront, and much more dangerous than she might appear on the surface.'] },
+    { id: 'joey', org: 'Mob', name: 'Joey Smiles', role: 'Jack of Diamonds', st: [5, 4, 1, 6], ab: ['Crazy', 'Reckless'],
+      bio: ['Joey is known within the organization as not "playing with a full deck" and for going "gira diment" in response to even the slightest provocation, a recklessness that often gets him into trouble, even among members of the Family. He is gifted with great organizational skills and is experienced in carrying out search operations.'],
+      play: ['Joey is a highly skilled operative who should not be underestimated. His unpredictable nature makes him dangerous to oppose, as it makes it difficult for the Heroes to know whether they should "press on" or "camp down" and play it safe.'] },
+    { id: 'hamilton', org: 'Crimson Hand', name: 'Angelica Hamilton', role: 'Queen of the Silver Screen', st: [4, 4, 1, 4], ab: ['Vindictive'],
+      bio: ['Angelica Hamilton was one of the top actresses in Europe during the silent film era. She has worked with some of the all-time great directors, including F. W. Murnau, Alfred Hitchcock, and Sergei Eisenstein, to name a few. Angelica entered the Order at a young age, following in the footsteps of her mother and father, also high-ranking members of the Order. She has steadily moved through the ranks and has reached a position she describes as "inside the capstone of the pyramid". Angelica has been one of the driving forces within the Order advocating the rediscovery of the "ancient places" and the recovery of the "contrivances of infernal power".'],
+      play: ['Angelica\'s **Vindictive** ability is extremely powerful, turning all tests conducted by others within her space into deadly tests. She is competent at organizing the recovery of artifacts but lacks endurance, and will sometimes need to abandon an Artifact Adventure for lack of physical stamina.'] },
+    { id: 'crowley', org: 'Crimson Hand', name: 'Sir Benjamin Crowley', role: 'Corrupt British Lord', st: [3, 5, 1, 7], ab: ['Tainted', 'Collector'],
+      bio: ['Sir Benjamin Crowley is the great-great-grandson of the wealthy English industrialist Sir Reginald Crowley, the greatest member of the Order in the modern era. But Benjamin does not have the drive or the focus of his famous forefather. He has been corrupted by his pride and the extreme wealth he has inherited. His mind has become debased and tainted, obsessed with debauchery and with acquiring more and more occult artifacts for his private collection. He is a world-renowned duelist and fencer, having been declared fencing champion of the British Empire for the last five years, which makes him a dangerous opponent in personal combat.'],
+      play: ['Benjamin is not the most skilled organizer, with a Search rating of only 3. However, he has an outstanding Combat skill of 5 combined with a Defense of 1 and a Wound rating of 7, making him a deadly and highly dangerous opponent.'] },
+    { id: 'inquisitor', org: 'Crimson Hand', name: 'The Inquisitor', role: 'Master of the Order', st: [5, 3, 0, 8], ab: ['Fanatic'],
+      bio: ['The current Master of the Order is a mysterious individual known only as the Inquisitor. He is fanatically dedicated to the Order and to the culmination of its pervasive ideology. The Inquisitor is extremely intelligent, a true genius, and has become an authority on the occult and on ancient legends and myths. He will never stop in his quest until he has fulfilled the ancient hope and ushered in a New Age, an age of sovereign control and world domination, with himself at the pinnacle of the coming hierarchy.'],
+      play: ['The Inquisitor has the potential to become one of the most dangerous opponents the Heroes may face, due to his **Fanatic** ability, potentially casting up to 10d6 during a Fight Round! He has a solid Search skill of 5, which will let him recover artifacts quickly.'] }
+  ];
+
+  const card = (f, alt, cap) => ({ src: G + f, alt, cap });
+
+  const SECTIONS = [
+    { id: 'foreword', group: 'Start here', title: 'Foreword', blocks: [
+      { quote: 'Alexander Cartwright is a world-renowned author, adventurer, and explorer, and he has likely packed more action into a single week of his life than most people experience in a lifetime. He has written numerous international best-selling books illustrating his many escapades and death-defying adventures. He has recently relocated to Rio de Janeiro to begin outlining his latest writing project, which will detail his dauntless exploits while fighting against Franco\'s Fascists in the Spanish Civil War. During the process of doing background research for the book, he has stumbled upon credible information about a nefarious occult organization known only as THE ORDER OF THE CRIMSON HAND. Cartwright was never one who believed in "conspiracy theories", but the facts he has uncovered speak for themselves and are undeniable!',
+        more: 'His research has found that this secret "brotherhood of darkness" was founded in the early 1720s in Bavaria, but is derived from a much more ancient order, and has since been working toward achieving total domination of the world\'s economic, political, and religious foundations and strongholds of power. Presently, three powerful individuals head the Order, and they are now actively mounting expeditions across the globe in an attempt to locate and recover ancient occult artifacts of power; artifacts that they believe will aid them in their all-encompassing pursuit of a Novus Ordo Seclorum, or a New Order of the Ages. Cartwright, along with a tiny group of intrepid adventurers, has committed himself to opposing the efforts of the Crimson Hand and to making the world safe from those who would seek to enslave it.' }
+    ] },
+    { id: 'overview', group: 'Start here', title: 'Game overview', blocks: [
+      { p: 'This is the board game Fortune and Glory: The Cliffhanger Game, set in the turbulent 1930s, where the players take on the roles of pulp-fiction Heroes who travel the globe visiting exotic locales in search of priceless ancient artifacts. However, the Heroes are not alone in these pursuits, as several Vile Organizations such as the Nazis, the Mob, and the Order of the Crimson Hand seek to possess these same relics for themselves! The Heroes will have to overcome sinister ancient traps, evil enemies, and vile villains in order to obtain Fortune and Glory!' }
+    ] },
+
+    { id: 'board', group: 'Components', title: 'The gameboard', blocks: [
+      { p: 'The game comes with a 30" x 20" game board that features a colorfully illustrated map of the world as it existed in the late 1930s. It shows all of the pertinent land, city, and sea spaces where the Heroes will undertake their adventures.' },
+      { h: 'Land spaces' },
+      { img: card('land.jpg', 'A group of islands drawn as one land space on the board', 'A grouping of islands on the board, connected into one space.') },
+      { p: 'Land spaces cost 1 movement point to enter and are marked by heavy black lines. Some of these spaces, such as the British Isles, Japan, the Forbidden Islands, and New Zealand, are actually groupings of islands that lie near the coast, connected into a single space. Although these spaces appear to be separated by water, they are adjacent to one or more land spaces, and models may move between them without having to "go out to sea".' },
+      { h: 'City spaces' },
+      { p: 'City spaces are scattered around the board and show all of the pertinent major and minor urban centers of the world. City spaces cost 1 movement point to enter. Some cities (such as Paris) lie completely within another land space, while others (such as Moscow, Los Angeles, or New York) lie on the border of two land spaces and can be reached through more than one space. Some cities contain harbors and are port cities. Port cities are adjacent to other land spaces and to one or more sea spaces as well, so players can move directly to or from an adjacent sea space.' },
+      { p: 'Port cities may contain a marker labeled "The Docks", an Advanced Element from the Treasure Hunters expansion. The Docks let the Heroes explore the dark and seedy dealings that are often undertaken at a city\'s wharf and warehouse district.' },
+      { h: 'Major cities' },
+      { imgs: [card('paris.jpg', 'Paris, a Major City', 'Paris, a Major City'), card('chicago.jpg', 'Chicago, a Major City', 'Chicago, a Major City')] },
+      { p: 'Major cities are drawn with a gold border and a unique identifying feature that goes with the location (for example the Eiffel Tower, the Golden Gate Bridge, or Big Ben). When a Hero enters a Major (or Minor) city he draws and resolves a City Card. This may involve confronting enemies, acquiring equipment, making skill tests, or even overcoming Dangers. Once the Hero has resolved the City Card he may interact with the city, which may involve selling Artifacts, buying Common Items, Allies, or Gear, and healing wounds.' },
+      { p: 'Major cities offer the Heroes several unique advantages. First, when a Hero sells an artifact in a Major City he gains +1 Fortune on top of the value listed on the artifact. In addition, Heroes can take part in a Major City Epic Event, which details a portion of the city\'s unique flair and often takes place at one of the city\'s historical locations. On the other hand, Major Cities tend to be called upon more often by Villain and Event cards and may be subject to a greater number of random events. Major cities have developed airports and regular commercial flights, so it costs only **2 Fortune** to fly into a Major city.' },
+      { h: 'Minor cities' },
+      { img: card('mexico-city.jpg', 'Mexico City, a Minor City', 'Mexico City, a Minor City') },
+      { p: 'Minor cities work more or less the same as Major cities, but they are drawn with a smaller graphic, a more generalized image and a silver border. Minor cities have limited access to commercial air travel, so it costs **3 Fortune** to fly into a Minor city.' },
+      { h: 'Ports and the Docks' },
+      { img: card('docks.jpg', 'A Docks marker on a port city', 'A Docks marker on a port city.') },
+      { p: 'Ports are cities that are adjacent to both other land spaces and one or more sea spaces, marked with a Port City icon. Port cities are well-known centers of commerce and trade, but often have a dark subculture just below the surface. This is handled in the game by the Docks Markers.' },
+      { p: 'Any Hero in a Port City may choose to investigate the Docks after resolving a City card but before any other interaction with the location. The Docks Marker is simply flipped over and the result is determined as follows.' },
+      { table: { cap: 'Docks chart', cls: 'pg-docks', head: ['Result', 'Description'], rows: [
+        ['Shanghaied', 'While exploring the docks you are knocked over the head from behind and carried off across the sea. The Hero\'s turn immediately ends and they are moved to the city of Shanghai.'],
+        ['Shakedown', 'You are cornered in a waterfront warehouse by Mob goons. The Hero immediately loses 1 Fortune or must discard 1 Gear.'],
+        ['Fight', 'The Hero is forced to immediately Fight the listed enemy.'],
+        ['Double-Cross', 'The Hero has been double-crossed by a trusted contact and must immediately lose 1 Fortune or discard 1 Ally.'],
+        ['Draw Gear/Allies', 'The Hero has good fortune and gains a Gear or Ally card as noted on the counter.'],
+        ['Fortune', 'The Hero successfully foils a dirty Mob deal at the Docks and immediately gains the listed amount of Fortune.'],
+        ['Discovery', 'The Hero makes a shocking discovery at the Docks and must immediately draw D6 Event Cards.'],
+        ['Free Travel', 'The Hero may immediately travel for free to any Port City on the board and may continue their Adventure Phase in their new location.'],
+        ['Villain Run In', 'The Hero has a run-in with a Villain. Draw a random Villain and complete 2 Fight Rounds against him.'],
+        ['Temple Treasure', 'The Hero has intercepted a cargo crate containing a stolen Artifact from a distant land and has "liberated" it from the Mob. The Hero gains a Temple Treasure Artifact.']
+      ] } }
+    ] },
+    { id: 'sea', group: 'Components', title: 'Sea spaces', blocks: [
+      { img: card('atlantic.jpg', 'The Atlantic sea space, size 3', 'The Atlantic, a size 3 sea space.') },
+      { p: 'Sea spaces are the blue water areas on the map and are separated from other sea spaces by thick black lines. They are separated from land spaces by a light-colored, rippling coastline graphic. All sea spaces are also marked with a Sea icon. Each sea space has a large number printed in it, from 1 to 3. This number is the general size of the body of water and the number of movement points the Hero must spend to enter the space.' },
+      { p: 'In addition, on each side of the map is a space marked "PACIFIC CROSSING". These two spaces are really a single sea space, and they let Heroes move from one edge of the map to the other.' }
+    ] },
+    { id: 'terrain', group: 'Components', title: 'Terrain', blocks: [
+      { p: 'Many spaces on the map contain one or more Terrain icons that show which types of terrain are dominant in the region: Jungle, Mountains, Desert, Ice, or Sea. These have no inherent meaning of their own, but many cards, abilities, and pieces of equipment refer to them.' },
+      { tip: '**Gaming tip:** Pay attention to the terrain symbols, especially in the regions that contain artifacts. Sometimes Event Cards and equipment offer bonuses when moving or adventuring in certain types of terrain. This can help you decide which artifacts to try to recover first.' },
+      { terrain: [
+        ['jungle', 'Jungle', 'Large tracts of land in tropical regions, covered with a thick, tangled growth of vegetation.'],
+        ['mountains', 'Mountains', 'High elevations (above 8,000 feet) and steep slopes (over 40%), often needing special equipment to explore. Examples: the Himalayas, the Steppes, and the Devil\'s Reach.'],
+        ['desert', 'Desert', 'Extreme heat and a lack of drinkable water. Examples: the Sahara, Arabia, and the Outback.'],
+        ['ice', 'Ice', 'A year-round snowpack and extreme weather, often needing special equipment to explore. Examples: Antarctica, Siberia, and the Great White North.'],
+        ['sea', 'Sea', 'Oceans or inland seas. Every sea space is named in white text (land spaces use black text) and has a number for its size and its movement cost. Examples: the Atlantic, the Mediterranean, and the South Pacific.']
+      ] },
+      { h: 'Deep Jungle' },
+      { terrain: [['deep-jungle', 'Deep Jungle', 'Marked by a red ring around the standard Jungle icon.']] },
+      { p: 'Jungle terrain also includes regions known as "Deep Jungle". They are found in these locations: **Amazon Jungle, Amazon Falls, Heart of Africa, Congo Jungle** and **Indonesia Jungle**.' },
+      { p: 'Artifacts found in Deep Jungle locations are worth **+2 Fortune** because they are harder to locate. These regions must be explored before a Hero can undertake an Artifact Adventure. The exploring Hero takes an Exploration Marker from the supply and rolls a D6. On a 4, 5, or 6 the exploration is successful and the Artifact Adventure may start as normal. Return the Exploration Marker to the supply. On a 1, 2, or 3 the Hero is lost and his turn ends. On future turns the Hero gains an additional Exploration Marker and rolls a D6 for each marker. This continues each turn until the exploration succeeds or the Hero leaves the space. Once an artifact is located you no longer need to explore the region. If you leave the space after exploring it successfully, or if you are KO\'ed, and then return, you must explore the location again to conduct the Artifact Adventure.' }
+    ] },
+
+    { id: 'heroes', group: 'Heroes', title: 'The Heroes', blocks: [
+      { p: 'Twelve Heroes, with their starting city, stats and abilities. The stat chips are Combat, Agility, Cunning, Lore, Defense and Wounds. The tables in Appendix B list them side by side.' },
+      { heroes: true }
+    ] },
+
+    { id: 'nazis', group: 'Vile Organizations', title: 'The Nazis', blocks: [
+      { p: 'The Nazi Party rose to power in Germany in 1933 following the fall of the Weimar Republic and the collapse of the German economy. The Nazi leadership has become obsessed with the occult and has made the recovery of ancient artifacts of power a top priority. Reichsführer Himmler established a special branch within the SS known as the Deutsches Ahnenerbe. This unit was originally set up to study the heritage of the German people, but because of Himmler\'s obsession with occultism it quickly became an arm of his quest for occult artifacts and ancient esoteric knowledge.' },
+      { p: 'Nazi Villains are particularly difficult to oppose, as they are deployed with Nazi soldier bodyguards, which add to the Villain\'s combat capabilities and wound capacity. In addition, the Nazis use massive airships (Zeppelins) that circle the globe and deploy Nazi soldiers, which impede the Heroes\' movement around the map.' },
+      { villains: 'Nazi' },
+      { h: 'German War Zeppelin' },
+      { img: card('zeppelin.jpg', 'The German War Zeppelin', 'The German War Zeppelin') },
+      { p: 'Although not a Villain as such, the Nazi War Zeppelin poses a constant threat to the Heroes. At the beginning of the game the War Zeppelin is deployed at the same location as the secret Nazi base. During the Outpost/Zeppelin Step of each Villain Phase a random location is drawn and a die is rolled to determine the Zeppelin\'s available movement points. If the Zeppelin can reach the specified location, it deploys a Nazi Soldier to the space. If the space already contains a Nazi Soldier, the Villain Track is advanced by +1 instead. The Zeppelin can often quickly cover large portions of the board with Nazi Soldiers, both blocking the Heroes\' movement and raising the level of the Villain Track, so the Heroes must engage them in combat and clear them.' },
+      { h: 'Nazi Secret Base' },
+      { p: 'At the beginning of the game the Nazis have already built a secret underground base at a random location. During the game the Nazis may build additional bases. During the Outpost/Zeppelin Step of the Villain Phase, the Nazis roll a D6 for every base and place a Nazi Soldier on the map for each die roll of 4 or higher. This will often mean that the Heroes must infiltrate these bases in an attempt to destroy them.' }
+    ] },
+    { id: 'mob', group: 'Vile Organizations', title: 'The Mob', blocks: [
+      { img: card('mob.jpg', 'The Mob emblem', 'The Mob emblem') },
+      { p: 'The Mob, also known as Cosa Nostra or the Mafia, is a criminal syndicate that is said to have been founded on the island of Sicily and dates back to at least the early 19th century. It is a loose association of criminal groups that share a common organizational structure and code of conduct. Each group, known as a "family" or "cosca", claims sovereignty over a territory, usually a town, village or neighborhood of a larger city, in which it operates its rackets. Its members call themselves "men of honor", although the public often calls them "mafiosi". The Mafia\'s core activities are protection racketeering, the arbitration of disputes between criminals, and the organizing and oversight of illegal agreements and transactions. Lately, the Mob has become interested in the illegal trade of relics and ancient artifacts. They have become aware that there is now a large market for these treasures, and the Mob simply wants its "piece of the action".' },
+      { p: 'Just as Nazi Soldiers block the movement of Heroes through land spaces, the Mob occupies cities with Mobster Thugs. The Mob begins the game with its Headquarters in Chicago, Illinois, and a Hideout in a random city. The Mob are experts in Intimidation, Extortion, and Kidnapping, which will make life very rough for the Heroes during the game, through increasing the cost of equipment and intimidating friends and allies.' },
+      { villains: 'Mob' }
+    ] },
+    { id: 'crimson-hand', group: 'Vile Organizations', title: 'The Order of the Crimson Hand', blocks: [
+      { img: card('crimson-hand.jpg', 'The Crimson Hand emblem', 'The Crimson Hand emblem') },
+      { p: 'The Order of the Crimson Hand is a mysterious and ruthless organization whose origins date back to the inception of the Babylonian mystery religions. "The Order", as it is known among its acolytes, is a global organization steeped in the occult and driven by an ancient hope that compels it to recover ancient artifacts of power and influence, which will aid it in achieving its ultimate goal: the global domination of the world\'s political, financial, and spiritual centers of power! The Order has countless acolytes scattered across the globe, and many of them appear to be average people, maybe even your next-door neighbor... But these adherents have sworn their fealty to "the craft" and will fulfill whatever directive the Master of the Order might decree.' },
+      { villains: 'Crimson Hand' }
+    ] },
+
+    { id: 'artifacts', group: 'How it plays', title: 'The artifacts', blocks: [
+      { p: 'Artifacts are formed by combining an Artifact card with an Adventure card. This pairing is followed by the selection of a Location Card, which determines where the Artifact is on the map. The Artifact card lists the value of the Artifact, while the Adventure card lists a Danger value that shows how difficult it will be to recover. For example, these two cards are drawn to produce the Artifact below, and a Location Card places it on the board.' },
+      { imgs: [card('spear.jpg', 'Artifact card: The Spear, Fortune 5', 'Artifact card'), card('spear-poseidon.jpg', 'Adventure card: of Poseidon, 5 Dangers', 'Adventure card')], small: true },
+      { p: 'In addition, each card has at least one icon, and the icons combined identify the Artifact\'s function and properties. This Artifact is classified as follows.' },
+      { table: { cap: 'Artifact (Artifact card + Adventure card)', head: ['Name', 'Fortune', 'Dangers', 'Function', 'Properties', 'Special'], rows: [['The Spear of Poseidon', '5', '5', 'Weapon', 'Myth', 'Move through Sea Spaces for 1 MP']] } },
+      { p: 'In some cases the function or properties of the Artifact may matter, and may give bonuses to Vile Organizations, Villains, or Heroes who have completed select Personal Mission cards. At the beginning of every turn there will be at least four artifacts on the board. As Artifacts are recovered, new ones are generated and placed at random locations during the End Phase of the turn.' }
+    ] },
+    { id: 'styles', group: 'How it plays', title: 'Ways to play', blocks: [
+      { p: 'Before the game begins, the players must decide which style of game they will play: Competitive, Cooperative, or Team.' },
+      { h: 'Competitive play' },
+      { p: 'The default style is the Competitive Game, where the Heroes race against one another to be the first player to collect 15 Fortune and return to their Starting City. This style emphasizes initiative and mobility. In this version, the use of Event cards becomes critically important for slowing your rivals while helping your own Hero\'s progress during movement or adventures.' },
+      { h: 'Cooperative play' },
+      { p: 'In cooperative play, all the Heroes work together, pooling their resources and talents, to defeat the efforts of a Vile Organization whose operations are controlled and directed by the game itself. The Vile Organization deploys Villains in an effort to recover ancient artifacts. Its progress is measured by the Villain Track.' },
+      { note: 'The author\'s view: "I believe that this is the most enjoyable style of play and the one that we will be detailing in this Players Guide."' },
+      { img: card('villain-display.jpg', 'The Villain Display and Villain Track', 'The Villain Display, with its Villain Track.') },
+      { p: 'The Villain Track begins the game at 0 and advances as the Vile Organization proceeds with its plan of world domination. This happens by recovering Artifacts, amassing Fortune tokens, and through the play of certain Villain Event Cards. The Vile Organization\'s Victory Conditions are set by the Cooperative Victory Chart.' },
+      { table: { cap: 'Cooperative / Solo Victory Chart', head: ['Players', 'Fortune', 'Villains', 'Villain Track'], num: true, rows: [['1', '15', '2', '20'], ['2', '20', '2', '15'], ['3', '30', '2', '15'], ['4', '40', '2', '15'], ['5', '45', '3', '20'], ['6', '50', '3', '20'], ['7', '55', '3', '20'], ['8', '60', '3', '20']] } },
+      { h: 'Team play' },
+      { p: 'Team play combines the other two styles and allows a larger number of players to take part without substantially slowing the game. Players gather into evenly matched teams of 2, 3, or 4 players per team. The game plays the same as the Competitive game, except that all the players on a team work together and race against the other teams to acquire the required amount of Fortune and then reach the starting city of one of the teammates.' }
+    ] },
+    { id: 'round', group: 'How it plays', title: 'The game round', blocks: [
+      { p: 'A Game Round has 5 Phases, which make up a Turn. A Turn represents about three weeks of real time. In each Game Round the players determine Initiative, Move, and then conduct Adventures in order, starting with the First Player and continuing clockwise around the table. All players complete a phase before moving on to the next. This is followed by a Villain Phase in which a Villain Event Card is drawn and resolved. Villain Event Cards generally give bonuses to the Vile Organization and often include setting up secret bases, deploying operatives on the map, and advancing the Villain Track. A Game Round ends with an End Phase in which Artifacts are replenished and KO\'ed Heroes recover. The tables below outline the procedure.' },
+      { phases: [
+        { n: 1, t: 'Initiative Phase', rows: [['Players roll a D6.'], ['The high roller becomes the First Player and receives the First Player Marker.'], ['If anyone rolled a 1, that Player draws an Event Card.']] },
+        { n: 2, t: 'Move Phase', sub: 'Begin with the First Player, then proceed clockwise.', rows: [['The Player rolls a D6. The result combined with any equipment bonuses equals the Hero\'s available MP.'], ['The Hero may move, spending movement points (MP) up to his available total.'], ['If anyone rolled a 1, that Player draws an Event Card.']] },
+        { n: 3, t: 'Adventure Phase', sub: 'Begin with the First Player, then proceed clockwise.', parts: [
+          { t: 'A. Land or Sea Adventure', rows: [['The Player rolls a D6.'], ['On a 1, the Hero is attacked! Draw and resolve an Enemies Card.'], ['On a 2 or 3, travel is uneventful (no effect).'], ['On a 4 to 6, draw an Event Card.']] },
+          { t: 'B. City Adventure', rows: [['Draw and resolve a City Card.'], ['Interact with the city (do some, none, or all of the following, in any order):'], ['Sell an Artifact (+1 Fortune if in a Major City).'], ['Buy Common Items for the listed Glory.'], ['Buy a Gear Card for 5 Glory.'], ['Buy an Ally for 5 Glory.'], ['Heal any number of wounds for 1 Glory each.']] },
+          { t: 'C. Artifact Adventure', rows: [['In a Deep Jungle space, conduct Exploration (take an Exploration Marker and roll a D6 for each).'], ['Draw a Danger Card.'], ['If the Danger is passed, take a Danger Marker.'], ['If failed, the Player\'s turn ends immediately and the Danger card is flipped to the Cliffhanger side.'], ['The Player may Camp Down, healing all wounds and gaining accumulated Glory, OR press on and draw another Danger Card.'], ['If the Player has as many Danger Markers as the Artifact\'s Danger Value, the Artifact is recovered.'], ['If the Player is KO\'ed, return the model to the Start Location in a prone position.']] }
+        ] },
+        { n: 4, t: 'Villain Phase', rows: [['Draw and resolve a Villain Event Card.'], ['Outpost/Zeppelin Step.'], ['Villain Adventure Step: every Villain on the board rolls dice equal to their Search Skill (-1 Adventure die for each Hero in the space).'], ['For every result of 1, the Villain gains 1 wound.'], ['For every result of 4 to 6, the Villain gains a Danger Marker (and a Fortune as well if at a Temple).']] },
+        { n: 5, t: 'End Phase', rows: [['Replenish Artifacts.'], ['KO\'ed Heroes revive and stand up.']] }
+      ] }
+    ] },
+
+    { id: 'ex-setup', group: 'Illustrated example', title: 'Setup', blocks: [
+      { p: 'A cooperative game with three Heroes against the Order of the Crimson Hand, played by the author. Before setup begins, the players decide on the style of play: Competitive, Cooperative, or Team. For this example the author chose the Cooperative style and controls three Heroes. The game board is laid out and the card decks are thoroughly shuffled. The game uses all of the Advanced Elements and these expansions and supplements: Rise of the Crimson Hand, Treasure Hunters, Danger Pack 1 Supplement, and the Sands of Cairo Supplement.' },
+      { h: 'The artifacts' },
+      { p: 'The following artifacts are generated by drawing an Artifact card and combining it with an Adventure card. A Location Card is then drawn to determine where each artifact is.' },
+      { arts: [
+        ['In Western Europe', 'The Skull of Shadows', ['card-skull.jpg', 'card-shadows.jpg'], '4', '5'],
+        ['In the Forbidden Islands', 'The Cup of the Lost Souls', ['card-cup.jpg', 'card-lost.jpg'], '4', '4'],
+        ['In the Sahara', 'The Gauntlet of the Crimson Hand', ['card-gauntlet.jpg', 'card-crimson.jpg'], '6', '4'],
+        ['In the Outback', 'The Sword of Time', ['card-sword.jpg', 'card-time.jpg'], '5', '3']
+      ] },
+      { h: 'The Vile Organization' },
+      { p: 'In the Cooperative game, the Heroes battle one of three Vile Organizations: the Nazis, the Mob, or the Order of the Crimson Hand. A Nazi Secret Base token, a Mob HQ token, and a Crimson Hand Dark Sanctuary token are placed in a bag and mixed. One token is drawn, revealing that the Heroes will oppose the dreaded occult organization, The Order of the Crimson Hand (or the Order). The Record Sheet and the Outpost/Tactics chart are found and placed near the game board for later use. Find the 8 Crimson Hand Acolyte models and place them near the board. These henchmen enter the game through Villain cards and through Dark Sanctuaries. They deploy directly to Artifacts and try to interfere with the Heroes\' progress and collect the Artifact for the Order.' },
+      { imgs: [card('sheet-order.jpg', 'Order of the Crimson Hand record sheet', 'Order of the Crimson Hand record sheet'), card('sheet-tactics.jpg', 'Crimson Hand Tactics chart', 'Crimson Hand Tactics chart'), card('sheet-outpost.jpg', 'Outpost: Dark Sanctuaries chart', 'Outpost chart')], small: true },
+      { p: '"The Order" is a powerful organization, and its **Dark Knowledge** ability gives it extra capabilities each time it recovers an artifact with a different characteristic. The Order is also pervasive, and can project its influence to virtually every corner of the world. This is simulated through the Order\'s Influence Markers, which represent the bribes and threats used to unsettle the loyalty of allies.' },
+      { h: 'The Villains' },
+      { p: 'Now that the Vile Organization is known, the identity of its operatives can be determined. Consulting the Cooperative Victory Chart, we find the row for the number of players (3) and see that the Order will use two Villains to oppose the Heroes. The chart also tells us that we must acquire 30 Fortune Tokens before the Villain Track reaches 15. The cards of the three Crimson Hand Villains are shuffled and two of them are randomly selected and revealed one at a time.' },
+      { imgs: [card('card-crowley.jpg', 'Sir Benjamin Crowley villain card', 'Sir Benjamin Crowley'), card('card-hamilton.jpg', 'Angelica Hamilton villain card', 'Angelica Hamilton')], small: true },
+      { p: 'The first is Sir Benjamin Crowley. Crowley\'s card, model, and token are placed in the left-most position on the Villain Display. The second Villain is then chosen at random and is Angelica Hamilton. Hamilton\'s card, model, and token are placed in the middle position on the display.' },
+      { note: 'The author\'s note: "I downloaded this Villain Display from the internet several years ago and I never play without it. It provides an ideal way to keep track of the status of up to three Villains and to provide a place to store fortune and artifacts which have been recovered by the Vile Organization. In addition, beneath each Villain is a slot where Villain Upgrades may be placed for easy reference. I would like to thank the creator of this display for a job well done."' },
+      { p: 'Once the Villains are known, their status must be established. The left-most Villain on the display (Crowley) is deployed to the board on the space with the Artifact with the highest Fortune value. Crowley\'s model is placed in the Sahara, where he will be seeking the Gauntlet of the Crimson Hand, with a Fortune value of 6. Hamilton\'s model is placed on the Villain Display in the "Ready" position. She will likely deploy to the board during the coming Villain Phase.' },
+      { p: 'The vast majority of movement on the Villain Track will come from the Villains\' efforts at recovering artifacts. At some point the Heroes may need to confront the Villains directly to stop them gaining an Artifact that would advance the Villain Track to the level they need for victory. Sometimes the situation becomes so desperate that the Heroes decide they must infiltrate and attempt to destroy an organization\'s Outpost and steal an Artifact, or move the Villain Track D3 steps back from its current position. This is often a dangerous operation, as the organization is usually given bonuses to any combat that occurs in and around one of its strongholds. Heroes will need to be well equipped to try it.' },
+      { h: 'The Heroes' },
+      { p: 'Instead of shuffling the Hero Cards and dealing a single character to each player, the author has developed a different procedure. The Hero Cards are thoroughly shuffled and two are dealt to each player. Each player examines the two Heroes and selects one, taking into account the strengths and weaknesses of each character. This keeps the distribution random, but gives the players some control over the selection. The table below lists the Heroes\' skills and abilities.' },
+      { table: { cap: 'Hero selection (* selected for play)', cls: 'pg-sel', head: ['Player', 'Hero', 'Combat', 'Agility', 'Cunning', 'Lore', 'Defense', 'Wounds', 'Abilities'], num: true, hero: true, rows: [
+        ['Player 1', '*Jenny Butler', '2', '3', '3', '3', '1', '5', 'Starlet, Competitive'],
+        ['', 'Shelly Hargrove', '3', '4', '3', '2', '1', '4', 'Car, Quick Reflexes, Spunky'],
+        ['Player 2', '*Duke Dudley', '3', '3', '3', '4', '1', '5', 'Wealth, Patriot'],
+        ['', 'Jacques Moreau', '5', '2', '3', '3', '1', '5', 'Black Market, Underworld Contacts, Greed'],
+        ['Player 3', 'Sharon Hunter', '3', '3', '3', '3', '0', '7', 'Contacts, Well Traveled'],
+        ['', '*Nigel Harrington', '3', '2', '3', '4', '1', '6', 'Marksman, Pride, Hunter']
+      ] } },
+      { p: 'After the Heroes are selected, each player draws two "Personal Mission" cards and discards one of them. Personal Mission cards give each Hero some extra backstory and offer a small reward if the mission is completed. Once a Personal Mission is completed, another card is drawn. The table below lists the initial Personal Missions and the ones selected.' },
+      { note: 'Note: A Hero in a City during their Adventure Phase may spend 2 Glory to draw a new Personal Mission card and then discard back down to only 1 mission.' },
+      { img: card('mission-trend.jpg', 'Personal Mission card: Trend Setter', 'A Personal Mission card: Trend Setter, with a reward of 2 Glory.') },
+      { table: { cap: 'Personal Mission table (* selected for play)', cls: 'pg-sel', head: ['Hero', 'Mission', 'Description'], rows: [
+        ['Jenny Butler', 'High Flying Adventure', 'Steal Fortune from a Nazi Zeppelin or destroy an Outpost'],
+        ['', '*Trend Setter', 'Visit London and Hong Kong'],
+        ['Duke Dudley', '*Research: Fate', 'Recover a Fate Artifact'],
+        ['', 'Research: Myth', 'Recover a Myth Artifact'],
+        ['Nigel Harrington', 'Trend Setter', 'Visit New York and Paris'],
+        ['', '*Thrill Seeker', 'Recover an Artifact with 5 or more Dangers']
+      ] } },
+      { p: 'Once the Heroes\' Personal Missions are decided, each model is placed in its Starting City and the game is ready to begin with the Initiative Phase of Turn 1.' }
+    ] },
+    { id: 'ex-turn1', group: 'Illustrated example', title: 'Turn 1: initiative and movement', blocks: [
+      { h: 'Initiative Phase' },
+      { p: 'In the Initiative Phase, each player rolls a D6. The player with the highest roll is the First Player for the coming Game Round and receives the First Player Marker. If two or more Heroes tie, roll off to decide who is the First Player. Any player who rolls a 1 on their Initiative Roll gains an Event Card.' },
+      { table: { cap: 'Initiative roll (* gains the First Player marker)', head: ['Player', 'Roll'], num: true, rows: [['Jenny Butler', '2'], ['Duke Dudley', '4'], ['*Nigel Harrington', '5']] } },
+      { h: 'Move Phase' },
+      { p: 'In the Move Phase, beginning with the First Player, each player rolls a D6 to find their available Movement Points for the round. A player who rolls a 1 draws an Event Card. This represents a Hero proceeding cautiously and looking for every opportunity during their travel. Some Gear and Common Items may add to a player\'s movement allowance. Players may spend up to their total movement points to travel from space to space, paying the required movement point cost for each space they enter.' },
+      { table: { cap: 'Movement table', head: ['Hero', 'Starting location', 'Movement roll', 'Ending location'], rows: [['Nigel Harrington', 'Bombay', '6', 'Outback'], ['Jenny Butler', 'Los Angeles', '6', 'Western Europe'], ['Duke Dudley', 'London', '3', 'Western Europe']] } },
+      { imgs: [card('map-docks.jpg', 'Board detail with Docks markers and a Dark Sanctuary', 'Board detail: Docks markers and a Dark Sanctuary.'), card('map-sahara.jpg', 'Board detail of the Sahara with a Crimson Hand Villain', 'Board detail: a Villain in the Sahara.')] },
+      { h: 'Planning' },
+      { log: { t: 'Harrington', lines: ['Harrington\'s outstanding movement roll of 6 lets him reach any of the starting artifacts. The artifact in Western Europe looks like a likely target, as getting it would also let him fulfill his Personal Mission. Another option would be to move to the Sahara and search for the Gauntlet of the Crimson Hand. That artifact has the highest Fortune value (6), but Crowley is pursuing it, and getting it would likely involve several combats with him as well as a fight against a Crimson Hand enemy in order to claim the artifact. This choice seems unnecessarily risky.', 'Harrington elects to go for the artifact in the Outback, which is worth 5 Fortune. He spends 4 movement points and moves his model from Bombay to the Outback.'] } },
+      { log: { t: 'Butler', lines: ['Butler also has an outstanding movement roll of 6 and decides to move to Western Europe in the hope of teaming up with Dudley, who is in London, only 3 movement points away (about a 67% chance of reaching it on the first turn: any roll of 3 or higher). She spends all 6 movement points to move from Los Angeles to Southwest, the Gulf of Mexico (1 MP), the Atlantic (3 MP), and Western Europe.'] } },
+      { log: { t: 'Dudley', lines: ['Dudley rolls a 3, just enough to reach the artifact in Western Europe. He will team up with Butler during the coming Adventure Phase.', 'Combined adventures offer several important advantages to the Heroes. First, they allow flexibility, in that you may choose which Hero performs a test. By combining Heroes with complementary skills the players can avoid exceptionally difficult tests. Nothing is worse than drawing a Danger Card that needs a 6+ test using a Hero\'s lowest skill. In addition, the Hero or Heroes not performing the test can exert and add extra Adventure Dice to a test, even if the test is not part of a cliffhanger. The downside of Combined Adventures is the loss of overall effectiveness. In later turns it may not be expedient to conduct Combined Adventures, as the need for the speedy recovery of artifacts will take precedence.'] } }
+    ] },
+    { id: 'ex-adventure', group: 'Illustrated example', title: 'Turn 1: adventures', blocks: [
+      { p: 'In the Adventure Phase, the Heroes resolve an adventure based on the space they occupy: an artifact adventure, a city adventure, or a land/sea adventure. In an Artifact Adventure the Hero draws a Danger Card and resolves it per the instructions on the card. In a City Adventure, the Hero draws and resolves a City card, then interacts with the services it offers. In a Land/Sea Adventure, a D6 is rolled and an Event Card is drawn or a random Enemy is fought.' },
+      { adv: [
+        { who: 'Nigel Harrington (in the Outback)', rows: [
+          ['Artifact Adventure', 'Harrington and the Quest for the Sword of Time'],
+          ['Danger', 'Cargo Plane Mishap'],
+          ['Keywords', 'Danger, Flying'],
+          ['Glory', '3'],
+          ['Card text', '"Something is not right! The pilots have jumped using the last remaining parachutes. Find a way out of this mid-air predicament!"'],
+          ['Test', 'Cunning 6+ (x)'],
+          ['Roll', '3d6 = 2, 3, 3. Fail.'],
+          ['Result', 'Harrington\'s turn ends. Go to Cliffhanger: No Parachutes.']
+        ], after: 'That was an extremely difficult test for Harrington, with only a 42.1% chance of success. Any time the target number of a test is 6+ you are looking at a tough challenge, even if only 1 success is required. It looks like Harrington will have his hands full next turn dealing with the coming cliffhanger.' },
+        { who: 'Jenny Butler and Duke Dudley (in Western Europe)', rows: [
+          ['Artifact Adventure', 'Butler and Dudley and the Quest of the Skull of Shadows'],
+          ['Danger', 'Agents of Evil'],
+          ['Keywords', 'Danger, Villain, Sneak'],
+          ['Glory', '4'],
+          ['Card text', '"It seems that you are not the only one looking for this artifact..."'],
+          ['Villain', 'Draw a random Villain: Vanessa Love. Make a Sneak Test.'],
+          ['Sneak', 'Select Sneak Number (5). Vanessa Love Search Skill = 4. Roll 4d6 = 3, 4, 5, 5.'],
+          ['Fight', 'The Heroes fight 2 Rounds of Combat against Love.'],
+          ['Round 1: Butler vs. Love', 'Butler uses Competitive (gains +2 Fight Dice vs. the Mob). Butler rolls 4d6 = 1, 3, 5, 5 (2 hits). Love rolls 4d6 = 2, 3, 4, 4 (2 hits). Butler and Love each take 1 Wound.'],
+          ['Round 1: Dudley vs. Love', 'Dudley uses a Tommy Gun (+4 Combat). Dudley rolls 7d6 = 1, 2, 3, 4, 4, 4, 6 (4 hits). Love rolls 4d6 = 2, 2, 2, 3 (0 hits). Love takes 3 Wounds.'],
+          ['Round 2: Butler vs. Love', 'Butler uses Competitive (gains +2 Fight Dice vs. the Mob). Butler rolls 4d6 = 2, 3, 6, 6 (2 hits). Love rolls 4d6 = 2, 4, 4, 6 (3 hits). Butler takes 2 wounds. Love is KO\'ed and her model is removed.'],
+          ['Result', 'Butler and Dudley\'s turn ends. Go to Cliffhanger: Buried Alive.']
+        ], after: 'Butler and Dudley have failed to sneak past Vanessa Love and her gang of Mob thugs, but they are able to subdue her in the end. Now that the threat of mobsters is over, a more terrifying one lies just ahead: the possibility of being buried alive in a catastrophic collapse! Thematically, the author likes to think of "Sneak Numbers" as a choice of doors, paths, or hallways that might be selected while escaping.' }
+      ] }
+    ] },
+    { id: 'ex-villain', group: 'Illustrated example', title: 'Turn 1: the Villain Phase', blocks: [
+      { p: 'The Villain Phase (Villain Track = 0) has 3 steps in which the elements within the Vile Organization try to oppose the Heroes: 1. Villain Event Step, 2. Outpost Step, 3. Villain Adventure Step.' },
+      { p: 'In the Villain Event Step, the top card of the Villain Event Deck is drawn and resolved. This may include making additional dice rolls or deploying henchmen.' },
+      { adv: [{ who: 'Villain Event', rows: [['Draw', 'Orders to Kill'], ['Card', 'Remains in play'], ['Effect', 'The next time a Hero Fights a Villain, the Villain gains +5 Fight Dice during the first round.']], after: 'The existence of the Heroes has been made known to the operatives within the Order, and their leadership has prepared several ambushes if the Heroes begin to get too close to the truth...' }] },
+      { p: 'In the Outpost Step the Vile Organization uses its Secret Bases, Headquarters, or Dark Sanctuaries to plan operations against the Heroes and deploy assets to the board if it is successful.' },
+      { adv: [{ who: 'Outpost Step', rows: [['Rule', 'Roll a D6 for each Dark Sanctuary. On a 4 to 6, deploy an Acolyte to the artifact with the lowest Fortune.'], ['Roll', 'D6 = 5'], ['Result', 'Deploy an Acolyte to the Forbidden Islands and the Cup of the Lost Souls.']], after: 'If the Crimson Hand can build several Dark Sanctuaries the Heroes will definitely have their work cut out for them, as each one offers a 50% chance of deploying an Acolyte to an artifact every turn.' }] },
+      { adv: [{ who: 'Villain Adventure Step', rows: [
+        ['Sir Benjamin Crowley (in the Sahara)', 'Search for the Gauntlet of the Crimson Hand. Roll 3d6 = 3, 3, 5 (1 success). Gain 1 Danger Token.'],
+        ['Angelica Hamilton (at Base)', 'Ready: deploy to the board. Deploy to the Outback in search of the Sword of Time.']
+      ], after: 'Crowley has made only journeyman progress in his pursuit of the Gauntlet of the Crimson Hand. Now Hamilton has deployed and will be challenging Harrington in his efforts to reclaim the Sword of Time.' }] },
+      { h: 'End Phase' },
+      { p: 'In the End Phase, any artifacts that have been recovered are replenished and Heroes who have been KO\'ed are revived.' },
+      { note: 'The author: "Due to file size limitations, I am only including one turn of the after action report. The Crimson Hand ended up defeating our brave Heroes in thirteen rounds and have taken control of the world."' }
+    ] },
+
+    { id: 'house-rules', group: 'Appendices', title: 'A: house rules', blocks: [
+      { p: 'Over several years of play, the author and their group developed a few house rules, created mostly for thematic reasons. The original rules as written are generally clear and unambiguous, although an index would have been very helpful, especially while first learning the game. **These are not official rules.**' },
+      { h: 'Rule 1: sea travel' },
+      { p: 'In the original rules as written, when undertaking an adventure at sea, a roll of 2 or 3 simply resulted in no effect, indicating uneventful travel. Now a roll of 2 or 3 allows the Hero to heal 1 wound. This reflects the healing properties of ocean travel compared with overland travel, which is often rough, irregular terrain with inhospitable weather, animals, and insects. However, Sea Adventures do not give the Heroes a way to flee from danger, so no escape is allowed during any fights while "at sea".' },
+      { h: 'Rule 2: Vile Organization influence' },
+      { p: 'The Nazis and the Mob were both strongly associated with the specific cities of Berlin, Germany, and Chicago, Illinois. So when playing against these Vile Organizations, Berlin and Chicago have added restrictions for the Heroes.' },
+      { p: 'When playing against the Nazis, Berlin is the Nazi capital and the Heroes may not sell artifacts there. In addition, the city holds a garrison of elite Nazi soldiers, so Nazi Villains and Enemies gain +2 Fight Dice and +2 Wounds during any Fights there.' },
+      { p: 'Similarly, when playing against the Mob, Chicago is the center of Mob influence (whether or not its HQ is operating there), and so the Heroes may not sell artifacts in Chicago. In addition, Mob Villains and Enemies gain +2 Fight Dice and +2 Wounds during any Fights there.' }
+    ] },
+    { id: 'tables', group: 'Appendices', title: 'B: hero and villain tables', blocks: [
+      { herotable: true },
+      { villaintable: true }
+    ] }
+  ];
 
   FG.PLAYERS_GUIDE = {
     file: 'docs/Fortune_and_Glory_Players_Guide_No_Background.pdf',
     cover: 'docs/players-guide-cover.jpg',
     pages: 30,
     size: '3.7 MB',
-    contents: [
-      { title: 'The game and its components', items: [
-        ['Game overview, the board, land and city spaces', 4],
-        ['Major and minor cities, ports and the Docks chart', 5],
-        ['Sea spaces and terrain, including Deep Jungle exploration', 6]] },
-      { title: 'Heroes', items: [
-        ['All 12 heroes with notes on how to play them', 8]] },
-      { title: 'Vile organizations and villains', items: [
-        ['The Nazis, the War Zeppelin and Secret Bases', 13],
-        ['The Mob', 15],
-        ['The Order of the Crimson Hand', 17]] },
-      { title: 'Playing the game', items: [
-        ['Artifacts', 18],
-        ['Competitive, cooperative and team play', 19],
-        ['The game round, phase by phase', 20]] },
-      { title: 'Illustrated example of play (cooperative, three heroes against the Crimson Hand)', items: [
-        ['Setup: artifacts, the Vile Organization and villains', 21],
-        ['Choosing heroes and Personal Missions', 24],
-        ['Turn 1: initiative and movement', 25],
-        ['Turn 1: adventures, with dice rolls and odds', 27],
-        ['Turn 1: the Villain Phase', 28]] },
-      { title: 'Appendices', items: [
-        ['A: the author\'s house rules', 29],
-        ['B: tables of every hero and villain', 30]] }
-    ],
+    heroes: HEROES,
+    villains: VILLAINS,
+    sections: SECTIONS,
     checks: [
-      'These agree with the Revised Edition rulebook and the official cards: the turn order, the Major City bonus, flight costs, Gear and Allies at 5 Glory, Deep Jungle exploration, how villains search and take wounds, Secret Bases and the Zeppelin, and the three-hero cooperative row (30 Fortune before the Villain Track reaches 15, two villains).',
-      'Hero and villain stats for Li Mei Chen, Nigel Harrington, Mickey, Angelica and Tresa match the official cards. The other rows in the tables on pages 24 and 30 could not be checked against a card here, but the averages at the foot of each table add up.'
+      'These agree with the Revised Edition rulebook and the official cards: the turn order, the Major City bonus, flight costs (2 and 3 Fortune), Gear and Allies at 5 Glory, Deep Jungle exploration, how villains search and take wounds, Secret Bases and the Zeppelin, the Docks chart, and the full Cooperative Victory Chart.',
+      'Stats and abilities for Li Mei Chen, Nigel Harrington, Mickey Schultz, Angelica Hamilton and Tresa von Scherbach match the official cards. The other heroes and villains could not be checked against a card here, but every hero and villain in the guide\'s two tables matches that character\'s write-up, and the averages add up.',
+      'The dice maths in the example works: Harrington\'s 6+ test on 3 dice has a 42.1% chance, and the Butler, Dudley and Love fight totals add up to Love\'s 5 wounds.'
     ],
     cautions: [
-      'It is written for a cooperative game with the Advanced Elements and four extras: Rise of the Crimson Hand, Treasure Hunters, Danger Pack 1 and Sands of Cairo. The Docks (page 5) come from Treasure Hunters, so not everything applies to a base box game.',
-      'The turn table on page 20 is the cooperative turn. In the competitive game the Villain Phase has two steps (the Zeppelin moves, then Villains adventure) and no Villain Event is drawn.',
-      'Dealing each player two heroes and letting them keep one (page 24) is presented as the author\'s own idea. The Revised Edition rulebook now uses it as standard.',
-      'Appendix A holds the author\'s own house rules: heal 1 wound on a Sea Adventure roll of 2 or 3, and no selling in Berlin (Nazis) or Chicago (Mob), with +2 Fight Dice and +2 Wounds for their villains and enemies there. None of these are in the rulebook.',
-      'Personal Missions, and spending 2 Glory in a city to swap one (pages 24 and 25), are in the community Complete Rulebook but not in the Revised Edition rulebook.',
-      'Some names are spelled in more than one way (Li Mei, Le Mei and Li Lei Chen; Shelly and Shelley), and the hero and villain write-ups give the author\'s opinions, such as calling cooperative play the most enjoyable style.'
+      'It is written for a cooperative game with the Advanced Elements and four extras: Rise of the Crimson Hand, Treasure Hunters, Danger Pack 1 and Sands of Cairo. The Docks come from Treasure Hunters, so not everything applies to a base box game.',
+      'The turn table is the cooperative turn. In the competitive game the Villain Phase has two steps (the Zeppelin moves, then Villains adventure) and no Villain Event is drawn.',
+      'Appendix A holds the author\'s house rules: heal 1 wound on a Sea Adventure roll of 2 or 3, and no selling in Berlin (Nazis) or Chicago (Mob), with +2 Fight Dice and +2 Wounds for their villains and enemies there. None of these are in the rulebook. They also change the phase table in this guide, which shows the original 2-3 "no effect" result.',
+      'Personal Missions, and spending 2 Glory in a city to swap one, are in the community Complete Rulebook but not in the Revised Edition rulebook.',
+      'The hero and villain write-ups, and the example, give the author\'s opinions and play style, such as calling cooperative play the most enjoyable.'
+    ],
+    changes: [
+      'Names made consistent: Li Mei Chen (the guide also had Le Mei and Li Lei), Shelly Hargrove (also Shelley), Angelica Hamilton (also Hamiliton), "Icebox" Eddie Falcone (also "Ice Box"), Sergei Eisenstein, and Black Market and Underworld Contacts written out in full.',
+      'Spelling and wording slips fixed: Foreword, world-renowned, Novus Ordo Seclorum, elusive, Bengal Tiger, "piece of the action", Double-Cross ("lose 1 Fortune or discard 1 Ally", as in the rulebook), Shanghai, Move Phase, comprises, complementary, and a few stray commas.',
+      'Dudley\'s chance of reaching Western Europe was given as 50%. He needs a 3 or higher on a D6, so it is about 67%.',
+      'The coloured skill words that the PDF text lost are back in (Agility, Combat), and Grant Jackson\'s write-up now says "solid" rather than "outstanding" for his Agility of 3.',
+      'Nigel Harrington now ends "God save the King!", as the monarch in the 1930s was a king.',
+      'From the official cards: Li Mei\'s Martial Arts condition and her Stealth ability, Nigel\'s Marksman rule, and Mickey\'s Blunt and Money Man rules.',
+      'The duplicated sea travel paragraph in Appendix A is merged into one, and the "Contacts" names are the same in the write-ups and the tables.',
+      'Some sentences are lightly tightened (for example "delineates" became "shows"). Rules and numbers are as published, apart from the fixes above. The layout is new, and the artwork comes from the PDF.'
     ]
   };
 })();
