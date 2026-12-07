@@ -239,16 +239,16 @@
     s += panel(36, 128, 778, 118, { fill: '#f4e6c3' });
     s += banner(52, 138, 300, 'Competitive game', 'steel', 16);
     s += numDisc(70, 196, 1) + label(96, 190, 'THE ZEPPELIN MOVES', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
-    s += textBlock(96, 200, 240, 'Follow the Zeppelin side of the Zeppelin record sheet.', { size: 13 }).svg + icon('zeppelin', 344, 184, 50, '#6b4518');
+    s += textBlock(96, 200, 304, 'Draw a **Random Location**, roll a **D6** and move that far by the shortest path (First Player breaks ties). Add **1 Fortune**. If it arrived, place a **Nazi Soldier** (1 per space).', { size: 12, lh: 1.15 }).svg + icon('zeppelin', 372, 134, 44, '#6b4518');
     s += numDisc(420, 196, 2) + label(446, 190, 'VILLAINS ADVENTURE', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
     s += textBlock(446, 200, 350, 'Every villain at an artifact adventure searches (see Villains adventure below).', { size: 13 }).svg;
-    // co-op / vile organisation
+    // co-op / vile organization
     s += panel(36, 262, 778, 404);
-    s += banner(52, 272, 420, 'Cooperative game: vile organisation', 'red', 16);
+    s += banner(52, 272, 420, 'Cooperative game: vile organization', 'red', 16);
     s += numDisc(70, 330, 1) + label(96, 324, 'DRAW A VILLAIN EVENT', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
-    s += textBlock(96, 334, 300, 'Read it aloud. **Vile Tactics:** roll once on the organisation\'s tactics chart. Random villain: shuffle the cards of all villains in play.', { size: 12.8 }).svg;
+    s += textBlock(96, 334, 300, 'Read it aloud. **Vile Tactics:** roll once on the organization\'s tactics chart. Random villain: shuffle the cards of all villains in play.', { size: 12.8 }).svg;
     s += numDisc(430, 330, 2) + label(456, 324, 'OUTPOST AND ZEPPELIN', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
-    s += textBlock(456, 334, 340, 'Use any outpost ability on the tactics chart. **Nazis only:** the War Zeppelin follows its record sheet. A hero in an outpost\'s space can attack it (see the FAQ).', { size: 12.8 }).svg;
+    s += textBlock(456, 334, 340, 'Roll a **D6** for each Mob HQ, Dark Sanctuary or Secret Base: on **4 to 6** its henchman arrives (Mobster Thug, Acolyte, Nazi Soldier). Each Mob Hideout gives the villains **+1 Fortune**. **Nazis:** the War Zeppelin also moves. Details on the Vile organizations sheet.', { size: 12.2, lh: 1.2 }).svg;
     s += numDisc(70, 420, 3) + label(96, 414, 'EACH VILLAIN TAKES ONE ACTION, LEFT TO RIGHT', { anchor: 'start', family: BANG, weight: 400, size: 18, color: RED, ls: 1 });
     // state cycle
     const st = [['KO\'d', 'Flip the villain card face up. Now **Delayed**.', 'bad', 'skull-crossed-bones'], ['Delayed', 'Stand the figure up. Now **Ready**.', 'step', 'hourglass'], ['Ready', 'Deploy to the artifact with no villain and the highest **printed Fortune**. Tie: lowest danger.', 'good', 'eagle-emblem'], ['Deployed', 'At an adventure: **search** for the artifact.', 'end', 'cowled']];
@@ -325,7 +325,32 @@
     return { w: W, h: H, svg: s };
   };
 
-  Q.SHEETS = [{ id: 'fighting', title: 'Fighting', build: fighting }, { id: 'adventure', title: 'Adventure phase', build: adventure }, { id: 'temple', title: 'Temples', build: temple }, { id: 'villain', title: 'Villain phase', build: villain }];
+
+  /* ---------- sheet 5: vile organizations (portrait 850 x 1100) ---------- */
+  const vile = () => {
+    const W = 850, H = 1100; let s = page(W, H) + header(W, 'VILE ORGANIZATIONS', 'Cooperative game: the rules on each organization\'s cards, side by side.');
+    s += panel(36, 126, 778, 120, { fill: '#f4e6c3' });
+    s += banner(52, 134, 400, 'Attacking an outpost', 'steel', 16);
+    s += textBlock(58, 172, 740, 'A hero in an outpost\'s space may attack it in their Adventure phase, **instead of any other adventure** there. Sneak test: pick a number from 1 to 6 and roll the outpost\'s **Search** dice. Fight its henchmen once for **every die that found you**, one at a time, with a free **Escape** between fights. Sneak through or win them all and the outpost is **destroyed**. Reward: **steal an artifact** the villains hold, or take their **Fortune** and move the villain track back **D3**.', { size: 13.4, lh: 1.2 }).svg;
+    const colX = [52, 306, 560], colW = 238;
+    const col = (i, y, head, text) => label(colX[i], y, head, { anchor: 'start', family: BANG, weight: 400, size: 16, color: RED, ls: 1 }) + textBlock(colX[i], y + 12, colW, text, { size: 13.6, lh: 1.2 }).svg;
+    const org = (y, h, title, style, fill, a, b, c) => panel(36, y, 778, h, { fill }) + banner(52, y + 8, 330, title, style, 16) + col(0, y + 56, 'SPECIAL RULES', a) + col(1, y + 56, 'OUTPOST', b) + col(2, y + 56, 'TACTICS (D6)', c);
+    s += org(260, 258, 'The Mob', 'dark', '#f1e6c9',
+      '**Extortion:** Gear and Common Items cost **+2 Glory**.\n**Intimidation:** an Ally using **Activate** first passes a **Loyalty 4+** test, or the ability is cancelled and the Ally is discarded.\nThe Mob has **8** Mobster Thugs.',
+      '**Mob HQ:** only one, starts in **Chicago**. If destroyed, it returns in a Random City next End phase. Roll a D6 each turn: **4 to 6** places a Mobster Thug in a Random City.\n**Hideouts:** start with one. Each gives the villains **+1 Fortune** a turn.\n**Attack:** Search **8**. Mobsters get **Defense +1**.',
+      '**1 to 3 New Hideout:** limit 1 per City (re-draw if the HQ is there).\n**4 to 5 Kidnapping:** heroes with Allies roll off. The lowest loses their highest-Loyalty Ally to the Mob.\n**6 Mob Hit:** everyone rolls off. The lowest discards an Ally or takes **D6 Hits**.');
+    s += org(530, 262, 'Order of the Crimson Hand', 'red', '#f1dcd2',
+      '**Dark Knowledge:** artifacts the villains hold give bonuses. Raised hands: Acolytes add **+1 success** a turn. Ankh: **+1** to Tactics rolls. Spiral: **+1 Fight Dice**. Skull: **+1 Wounds**.\n**Keep Your Friends Close:** one Ally a turn costs **2 less Glory**.\n**8** Acolytes.',
+      '**Dark Sanctuary:** one starts in a Random Location. Place a new one at the start of a Villain phase if none is on the board. Roll a D6 per Sanctuary each turn: **4 to 6** places an Acolyte on the artifact adventure with the lowest Fortune and no Acolyte.\n**Attack:** Search **6**, pick **two numbers**. Fighters get **+2 Fight Dice per Wound** they have.',
+      '**Order\'s Influence** (every roll): a D6 per Ally. **1 to 3**: Influence token (**-1 Loyalty**) and roll again. **4 to 6**: it resists. At 0 the Ally is discarded and its hero loses **D3 Fortune**.\n**1 to 3** New Dark Sanctuary. **4 to 5** Dark Power: every hero fights Dark Creatures. **6+** Secret Society: a Random Villain joins.');
+    s += org(804, 258, 'The Nazis', 'steel', '#e9e6d6',
+      '**Henchmen Guards:** each Nazi Villain arrives with **2 Nazi Soldiers**. **16** Soldiers.\n**War Zeppelin:** flip side of the Zeppelin sheet. Each Villain phase it moves toward a Random Location (D6, shortest path, First Player picks ties) and drops a Soldier on arrival. Nazis in or next to its space get **+2 Fight Dice**.',
+      '**Secret Base:** one starts with a Soldier and the War Zeppelin in one Random Location. Roll a D6 per base each turn: **4 to 6** places a Soldier in a Random Location.\n**Attack a base:** beat **3 Dangers** like an artifact adventure.\n**Sneak aboard the Zeppelin:** Search **5**, pick **two numbers**, no Guns or Explosives.',
+      '**1 to 2 New Secret Base:** limit 1 per space.\n**3 to 4 Blitz!:** place **2 Soldiers**. Heroes next to a Soldier fight Soldiers (next to a Villain: one Fight round).\n**5 to 6 Occupation:** a City touched by a Soldier is Occupied. A hero moving in stops and fights a Nazi Enemies card. Win to free it.');
+    return { w: W, h: H, svg: s };
+  };
+
+  Q.SHEETS = [{ id: 'fighting', title: 'Fighting', build: fighting }, { id: 'adventure', title: 'Adventure phase', build: adventure }, { id: 'temple', title: 'Temples', build: temple }, { id: 'villain', title: 'Villain phase', build: villain }, { id: 'vile', title: 'Vile organizations', build: vile }];
   Q.svg = (id) => { const sh = Q.SHEETS.find(x => x.id === id).build(); return { w: sh.w, h: sh.h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.w} ${sh.h}" width="${sh.w}" height="${sh.h}" role="img" aria-label="${esc(id)} quick reference">${DEFS}${sh.svg}</svg>` }; };
 
   /* fonts embedded for rasterising (an SVG drawn as an image cannot use the page fonts) */

@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
     const bk = await pg.evaluate(async () => { const a = FG.app.adventures[0]; const doc = await FG.print.booklet(a, FG.app.cards.filter(c => a.cardIds.includes(c.id)), { dpi: 80 }); return doc.getNumberOfPages(); });
     if (bk < 2) errors.push('Booklet has too few pages');
     const ref = await pg.evaluate(async () => { const d = await FG.ref.pdf(FG.ref.SHEETS.map(x => x.id)); return d.getNumberOfPages(); });
-    if (ref !== 4) errors.push('Quick reference PDF should have 4 pages');
+    if (ref !== 5) errors.push('Quick reference PDF should have 5 pages');
     await pg.close();
   }
   await b.close();
