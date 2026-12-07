@@ -14,6 +14,8 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { location.hash = '#/players?s=hero-nigel'; }); await pg.waitForTimeout(800);
     const pgc = await pg.evaluate(() => [document.querySelectorAll('.pg-card').length, [...document.querySelectorAll('.pg-nav a[data-s]')].filter(a => !document.getElementById('pg-' + a.dataset.s)).length, [...document.images].filter(i => i.complete && !i.naturalWidth).length]);
     if (pgc[0] !== 23 || pgc[1] || pgc[2]) errors.push('Players guide: cards ' + pgc[0] + ', dead links ' + pgc[1] + ', broken images ' + pgc[2]);
+    await pg.evaluate(() => { location.hash = '#/'; }); await pg.waitForTimeout(800);
+    const hero = await pg.evaluate(() => { const i = document.querySelector('.hero-art img'); return !!i && i.complete && i.naturalWidth > 0; }); if (!hero) errors.push('Home hero image missing or broken');
     const n = await pg.evaluate(() => FG.app.cards.length); if (n < 1) errors.push('No sample cards');
     for (const t of FG_TYPES) {
       const ok = await pg.evaluate(async (t) => { const c = FG.newCard(t); await FG.R.loadCard(c); for (const s of FG.R.sides(c).concat(['deckback'])) { const cv = FG.R.canvas(c, s, 60); if (!cv.width) return false; } return true; }, t);

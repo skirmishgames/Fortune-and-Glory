@@ -255,9 +255,11 @@
     tab('home');
     const nTips = FG.TIPS.reduce((n, g) => n + g.items.length, 0), nFaq = FG.FAQ.reduce((n, g) => n + g.items.length, 0);
     view.append(
-      h('section', { class: 'hero-band' }, h('h1', {}, 'Your next cliffhanger starts here'),
+      h('section', { class: 'hero-band' }, h('div', { class: 'hero-text' }, h('h1', {}, 'Your next cliffhanger starts here'),
         h('p', {}, 'Design new dangers and cliffhangers, artifacts, villains, heroes and every other card type for Fortune and Glory: The Cliffhanger Game. Write whole adventures with setup, special rules and dice tables, print them at home, and share them with other fans. Need a rules answer or a setup for tonight? The Setup guide, Quick reference and FAQ are below.'),
         h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/cards/new' }, 'Make a card'), h('a', { class: 'btn alt', href: '#/adventures/new' }, 'Write an adventure'))),
+        h('figure', { class: 'hero-art' }, h('img', { src: 'docs/game-contents.jpg', width: 1400, height: 907, alt: 'The Fortune and Glory Revised Edition box with the board, cards, heroes, villains, miniatures, coins and dice laid out on a table' }),
+          h('figcaption', {}, 'Fortune and Glory: The Cliffhanger Game, Revised Edition. Photo \u00a9 Flying Frog Productions.'))),
       h('div', { class: 'tiles' },
         tile('#/cards', 'skull-crossed-bones', 'Card maker', '14 card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.'),
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
@@ -975,6 +977,7 @@
     view.append(h('div', { class: 'panel parch reader' },
       h('h1', {}, 'About'),
       h('p', {}, 'A free fan project for players of Fortune and Glory: The Cliffhanger Game. The game has a generous fan community that has made new dangers, villains, heroes and whole expansions for years. This workshop makes that easier: design cards and adventures in your browser, print them at home, and share them.'),
+      h('figure', { class: 'about-art' }, h('img', { src: 'docs/game-contents.jpg', loading: 'lazy', alt: 'Everything in the Revised Edition box, laid out on a table' }), h('figcaption', {}, 'What is in the Revised Edition box. Photo \u00a9 Flying Frog Productions.')),
       h('h2', {}, 'Credits'),
       h('p', {}, 'Fortune and Glory: The Cliffhanger Game was designed by Jason C. Hill and published by Flying Frog Productions. This site is not affiliated with or endorsed by Flying Frog Productions. Card frames, backs and symbols come from the official cards and the fan community templates, used for non-commercial fan content in the same way fans have shared new cards for years. They remain the property of Flying Frog Productions, and will be removed on request.'),
       h('p', { html: 'Get the game and its expansions from the <a href="https://flyingfrogproductions.mybigcommerce.com/fortune-and-glory/" target="_blank" rel="noopener">official Flying Frog Productions store</a>.' }),
