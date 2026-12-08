@@ -42,7 +42,8 @@ FG.DECKS = {
 };
 
 FG.EMBLEMS = ['skull-crossed-bones', 'eagle-emblem', 'evil-hand', 'dragon-head', 'fist', 'all-seeing-eye',
-  'cowled', 'ninja-head', 'spy', 'pirate-flag', 'pentacle', 'crown', 'wolf-head', 'raven', 'dagger-rose', 'tentacle-strike'];
+  'cowled', 'ninja-head', 'spy', 'pirate-flag', 'pentacle', 'crown', 'wolf-head', 'raven', 'dagger-rose', 'tentacle-strike',
+  'crowned-skull', 'medusa-head', 'minotaur', 'snake-totem', 'skull-in-jar', 'sun-priest', 'tiger-head', 'vulture', 'scorpion', 'spider-web', 'lion', 'tribal-mask'];
 
 FG.TERRAIN = ['jungle', 'desert', 'mountain-climbing', 'waves', 'iceberg', 'cave-entrance', 'castle-ruins',
   'egyptian-temple', 'mayan-pyramid', 'great-pyramid', 'island', 'modern-city', 'sinking-ship', 'moai', 'totem-mask'];

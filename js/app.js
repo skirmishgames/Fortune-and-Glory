@@ -90,11 +90,11 @@
   const field = (label, input, hint) => h('label', { class: 'f' }, h('span', {}, label), input, hint ? h('div', { class: 'hint', style: 'margin:4px 0 0' }, hint) : null);
   const iconPicker = (value, names, onPick) => {
     const det = h('details', { class: 'picker' });
-    const sum = h('summary', { html: `${svgIcon(value)}<span>${esc(value || 'None')}</span> <span class="muted small">change</span>` });
+    const sum = h('summary', { html: `${svgIcon(value)}<span>${esc(value || 'None')}</span> <span class="pick-change">Change</span>` });
     const grid = h('div', { class: 'icon-grid' });
     names.forEach(n => grid.appendChild(h('button', { type: 'button', class: 'icon-btn' + (n === value ? ' on' : ''), title: n || 'none', html: n ? svgIcon(n) : '<span class="small">None</span>', onclick: () => {
       grid.querySelectorAll('.on').forEach(b => b.classList.remove('on')); grid.querySelector(`[title="${n || 'none'}"]`).classList.add('on');
-      sum.innerHTML = `${svgIcon(n)}<span>${esc(n || 'None')}</span> <span class="muted small">change</span>`; det.open = false; onPick(n);
+      sum.innerHTML = `${svgIcon(n)}<span>${esc(n || 'None')}</span> <span class="pick-change">Change</span>`; det.open = false; onPick(n);
     } })));
     det.append(sum, grid); return det;
   };
