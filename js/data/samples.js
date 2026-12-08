@@ -14,7 +14,7 @@ FG.newAdventure = () => ({
 
 FG.sample = () => {
   const set = 'The Crowe Expedition';
-  const mk = (type, o) => Object.assign(FG.newCard(type), { set, setIcon: 'mountain-climbing', author: 'Ivan' }, o);
+  const mk = (type, o) => Object.assign(FG.newCard(type), { set, setIcon: 'mountain-climbing', author: 'Ivan and Claude' }, o);
   const none = { mode: 'none' };
   const cards = [
     /* Mountain deck: five two-sided dangers */
@@ -93,7 +93,7 @@ FG.sample = () => {
   ];
   const adv = Object.assign(FG.newAdventure(), {
     title: 'The Crowe Expedition', tagline: 'Find the lost professor, climb to the roof of the world, and get the Eye of the Mountain home before the Nazis do.',
-    author: 'Ivan', players: '1-4', modes: ['cooperative', 'solo'], length: '2 to 3 hours', difficulty: 'Hard',
+    author: 'Ivan and Claude', players: '1-4', modes: ['cooperative', 'solo'], length: '2 to 3 hours', difficulty: 'Hard',
     components: ['Base game', 'Cooperative rules'], coverIcon: 'mountain-climbing',
     storyAudio: 'community/the-crowe-expedition/the-crowe-expedition-story.mp3',
     story: 'Spring, 1936. Professor Harlan Crowe of the British Museum set out for the Himalayas to find a jewel the monks will only whisper about: the Eye of the Mountain, said to show its keeper every path a traveller might take. The abbot of the last monastery below the snows refused him a guide, and burned incense at the gate after he left. In April two of his porters stumbled back down. They would not say what they had seen, and neither would take his pay. Six weeks ago Crowe\'s radio went silent.\n\nLast night an operator in Bombay caught a single broken message. Crowe is alive, the Eye is real, and he needs help. Under the static, a second voice was counting slowly in Tibetan. Then the signal died. Somebody in Berlin was listening too. Ilse Brandt, the Ahnenerbe\'s most ruthless field agent, is already packing her furs. Her masters believe the Eye will show them every move their enemies will make.\n\nCrowe\'s trail starts in his study in London, runs through a radio shack in Bombay and a smoky teahouse in Hong Kong, and ends somewhere above the clouds, at a gate of carved ice older than any monastery. Find him, find the Eye, and bring them both home. The monks have a saying about that last part: the mountain decides who comes home.',
