@@ -81,7 +81,7 @@ FG.sample = () => {
       flavour: '"Took your time, didn\'t you?"' }),
     mk('villain', { name: 'Ilse Brandt', subtitle: 'The Ice Queen', icon: 'spy', emblem: 'eagle-emblem', keywords: 'Villain, Female, Nazi',
       search: 3, combat: 3, wounds: 6, defense: 1,
-      abilities: [{ name: 'Alpine Hunter', text: 'Gains +1 Search dice in the Himalayas, including against Sneak tests.' }, { name: 'Ruthless', text: 'A hero who fails a Sneak test against her also takes 1 wound (once per test).' }] }),
+      abilities: [{ name: 'Alpine Hunter', text: 'Gains +1 Search dice in the Himalayas, including against Sneak tests.' }, { name: 'Cold-Blooded', text: 'A hero who fails a Sneak test against her also takes 1 wound (once per test).' }] }),
     /* events */
     mk('event', { name: 'Radio Message', keywords: 'Event', icon: 'compass', playImmediately: true, shuffle: true,
       text: 'Every hero who is not in a Cliffhanger may move 1 space towards the Himalayas for free (not into a Sea space that costs more than 1).', flavour: '"...Crowe here... the eye is real... send help..."' }),
@@ -134,8 +134,8 @@ FG.sample = () => {
     ],
     victory: 'The heroes win in the End phase when the hero carrying **the Eye of the Mountain** and the hero with **Professor Crowe** (they may be the same hero) are both in **London**.',
     defeat: 'The villain track reaches its target, **a Villain takes the last Fortune from the Eye or the Nazis take the Eye**, or **Professor Crowe is captured**.',
-    notes: 'The adventure plays in three acts: a city-hopping hunt, a climb with its own danger deck, and a temple raid followed by a race home. Expect Act I to take about a third of the game.\n\nIf it runs long with 4 heroes, try starting with 1 clue already collected (the group chooses which).\n\nVersion 1.1 tightens the rules after a check against the Revised Edition rulebook: Ilse starts Delayed and searches with 3 dice, the professor is only captured when left behind, the Eye can no longer be lost on a KO, and the Rope Bridge cliffhanger is worth 4 Glory.\n\nVersion 1.2 closes gaps found once the expansion rulebooks were checked: what happens if the Shambhala Gate collapses, Radio crackle timing in the solo game, Ilse\'s Bodyguards on the Pursuit table, and two card lines that relied on keywords no official card uses (Clothes and Rope).\n\nWritten by Ivan with help from Claude for the Fortune and Glory adventure workshop.',
-    version: '1.2',
+    notes: 'The adventure plays in three acts: a city-hopping hunt, a climb with its own danger deck, and a temple raid followed by a race home. Expect Act I to take about a third of the game.\n\nIf it runs long with 4 heroes, try starting with 1 clue already collected (the group chooses which).\n\nVersion 1.1 tightens the rules after a check against the Revised Edition rulebook: Ilse starts Delayed and searches with 3 dice, the professor is only captured when left behind, the Eye can no longer be lost on a KO, and the Rope Bridge cliffhanger is worth 4 Glory.\n\nVersion 1.2 closes gaps found once the expansion rulebooks were checked: what happens if the Shambhala Gate collapses, Radio crackle timing in the solo game, Ilse\'s Bodyguards on the Pursuit table, and two card lines that relied on keywords no official card uses (Clothes and Rope).\n\nVersion 1.3 renames Ilse Brandt\'s Ruthless ability to Cold-Blooded, because the official Colonel Stahl card already has a different ability called Ruthless.\n\nWritten by Ivan with help from Claude for the Fortune and Glory adventure workshop.',
+    version: '1.3',
     playtest: { status: 'needs', feedback: 0, focus: [
       'Act I: is finding 2 of the 3 clues the right length, or does the hunt drag?',
       'The Mountain deck: are the five dangers too hard, too easy, or about right with Altitude?',
