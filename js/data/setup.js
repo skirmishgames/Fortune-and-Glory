@@ -59,7 +59,7 @@
       ['The Docks (Treasure Hunters)', 'Put all the **Docks markers** in an opaque cup, mix them, and place **1** face down, unseen, in each **Port City**.'],
       ['Extra Minor City markers (Treasure Hunters)', 'If everyone agrees, place extra Minor Cities on the board before the game starts. One side is a Minor City, the other a Minor **Port** City. They have no special rules.'],
       ['Major City Epic Events (Rise of the Crimson Hand)', 'Nothing to place. Keep the epic events sheets from the **Quick reference** at hand.'],
-      ['Deadly tests (Rise of the Crimson Hand)', 'Agree before you start. If you leave them out, treat every Deadly test as a normal test.']
+      ['Deadly tests (Danger Pack #1 and Rise of the Crimson Hand)', 'Agree before you start. If you leave them out, treat every Deadly test as a normal test.']
     ],
     options: [
       ['Vile Organization in the competitive game (advanced)', 'For an exciting but complex game, add an organization and its villains to the competitive game. Use the **total number of heroes** to read the villains and track from the chart. Only if everyone knows the game well.'],
