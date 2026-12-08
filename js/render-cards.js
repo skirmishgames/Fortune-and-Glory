@@ -412,9 +412,11 @@
       : [c.immobile ? { kind: 'head', text: 'IMMOBILE', size: 40, color: '#5a3a12' } : null, body(c.text, 33), bon.length ? { kind: 'bonus', items: bon } : null];
     blocks(ctx, list, { x: box.x, y: box.y + 4, w: box.w - (c.activate ? 50 : 0), h: box.h - fl - 4 }, fl ? 'top' : 'middle');
     if (loy) {
-      line(ctx, 'LOYALTY', 100, 912, 130, { size: 32, family: OSW, weight: 700, color: '#1e140a', align: 'left' });
-      ctx.beginPath(); ctx.arc(126, 958, 31, 0, Math.PI * 2); const g = ctx.createRadialGradient(118, 948, 2, 126, 958, 31); g.addColorStop(0, '#a77ad6'); g.addColorStop(1, '#3e1d6b'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#140a20'; ctx.stroke();
-      line(ctx, String(c.loyalty), 126, 961, 44, { size: 44, family: GOUDY, color: '#fff', stroke: '#140a20', strokeW: 5 });
+      /* as on the official cards: the word centred above the purple disc, with a clear gap */
+      const lx = 122, ly = 952, lr = 29;
+      smallCaps(ctx, 'Loyalty', lx, ly - lr - 19, 120, 31, { color: '#1e140a', small: 0.8 });
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); const g = ctx.createRadialGradient(lx - 8, ly - 10, 2, lx, ly, lr); g.addColorStop(0, '#7a3fa3'); g.addColorStop(1, '#2e0f4a'); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#0d0612'; ctx.stroke();
+      line(ctx, String(c.loyalty), lx, ly + 2, 44, { size: 46, family: BANG, color: '#fff', stroke: '#0d0612', strokeW: 5 });
     }
     footer(ctx, c);
   };
