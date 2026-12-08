@@ -218,10 +218,10 @@
       case 'head': line(ctx, b.text, x + w / 2, y + h / 2, w, { size: (b.size || 50) * k, family: b.family || BANG, color: b.color || '#c0150c', stroke: b.stroke || '#fff6e0', strokeW: (b.sw || 7) * k, letter: 1 }); break;
       case 'text': drawText(ctx, b._L, x, y + 3 * k, w, { align: b.align || 'auto', color: b.color }); break;
       case 'test': { const h0 = (b.h0 || 44) * k; let tw = test(ctx, b.test, 0, 0, h0, false); const kk = tw > w ? w / tw : 1; tw *= kk; test(ctx, b.test, b.align === 'left' ? x : x + (w - tw) / 2, y + h / 2, h0 * kk); break; }
-      case 'join': line(ctx, b.word, b.align === 'left' ? x + 62 * k : x + w / 2, y + h / 2, w, { size: 30 * k, family: GOUDY, color: INK }); break;
+      case 'join': line(ctx, b.word, b.align === 'left' ? x + 62 * k : x + w / 2, y + h / 2, w, { size: 30 * k, family: GOUDY, color: INK, stroke: INK, strokeW: 30 * k * 0.055 }); break;
       case 'or': {
         const sz = 40 * k, cx = x + w / 2, cy = y + h / 2; ctx.save(); ctx.font = `400 ${sz}px ${GOUDY}`; const wd = ctx.measureText(b.word).width;
-        ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.word, cx, cy);
+        ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.word, cx, cy); ctx.lineWidth = sz * 0.055; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(b.word, cx, cy);
         ctx.fillRect(cx - wd / 2, cy + sz * 0.38, wd, Math.max(2, sz * 0.06)); ctx.restore(); break;
       }
       case 'stats': b.items.forEach(([l, v], i) => {
@@ -280,10 +280,17 @@
     const t = String(c.set || '').trim(); if (!t) return;
     R.line(ctx, t.toUpperCase(), x, y, maxW, Object.assign({ size, family: GOUDY, weight: 400, color: 'rgba(240,226,190,.88)', letter: size * 0.14 }, o));
   };
+  /* Set symbol inside its white circle: the player's own picture (fitted and clipped round) or a library icon. */
+  const markIcon = (ctx, c, sx, sy, r, half) => {
+    const im = R.img(c.setIconImg);
+    if (!im) { R.icon(ctx, c.setIcon || 'compass', sx - half, sy - half, half * 2, '#1e140a'); return; }
+    const rr = r * 0.86, f = Math.min(2 * rr / im.naturalWidth, 2 * rr / im.naturalHeight), w = im.naturalWidth * f, h = im.naturalHeight * f;
+    ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(im, sx - w / 2, sy - h / 2, w, h); ctx.restore();
+  };
   const footer = (ctx, c, opt = {}) => {
     setLine(ctx, c, opt.tx || 375, opt.ty || 1031, opt.tw || 430, 21);
     const sx = opt.sx || 662, sy = opt.sy || 960;
-    if (opt.icon !== false) { ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e140a'; ctx.stroke(); R.icon(ctx, c.setIcon || 'compass', sx - 13, sy - 13, 26, '#1e140a'); }
+    if (opt.icon !== false) { ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e140a'; ctx.stroke(); markIcon(ctx, c, sx, sy, 19, 13); }
   };
   /* discard pile shuffled back: a single card, a fanned stack and a curved double arrow */
   const shuffleIcon = (ctx, x, y) => {
@@ -473,7 +480,7 @@
   const scW = (ctx, t, s) => { let w = 0; t.split(/(\s+)/).forEach(p => { if (!p.trim()) { ctx.font = `400 ${s}px ${GOUDY}`; w += ctx.measureText(' ').width; return; } ctx.font = `400 ${s}px ${GOUDY}`; w += ctx.measureText(p[0].toUpperCase()).width; ctx.font = `400 ${s * 0.78}px ${GOUDY}`; w += ctx.measureText(p.slice(1).toUpperCase()).width; }); return w; };
   const drawSC = (ctx, t, x, y, s, color) => { ctx.fillStyle = color; t.split(/(\s+)/).forEach(p => { if (!p.trim()) { ctx.font = `400 ${s}px ${GOUDY}`; x += ctx.measureText(' ').width; return; } ctx.font = `400 ${s}px ${GOUDY}`; ctx.fillText(p[0].toUpperCase(), x, y); x += ctx.measureText(p[0].toUpperCase()).width; ctx.font = `400 ${s * 0.78}px ${GOUDY}`; ctx.fillText(p.slice(1).toUpperCase(), x, y); x += ctx.measureText(p.slice(1).toUpperCase()).width; }); };
 
-  const setMark = (ctx, c, sx, sy, r) => { ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1e140a'; ctx.stroke(); R.icon(ctx, c.setIcon || 'compass', sx - r * 0.7, sy - r * 0.7, r * 1.4, '#1e140a'); };
+  const setMark = (ctx, c, sx, sy, r) => { ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1e140a'; ctx.stroke(); markIcon(ctx, c, sx, sy, r, r * 0.7); };
   /* ---------- artifact and adventure (1050 x 750) ---------- */
   const ART_SLOTS = { relic: [882, 80, 130, 125], armor: [884, 205, 130, 129], weapon: [884, 329, 130, 130], temple: [885, 459, 130, 128] };
   const ADV_SLOTS = { myth: [865, 51, 134, 130], fate: [863, 169, 134, 133], magik: [862, 286, 134, 133], death: [862, 410, 134, 130] };

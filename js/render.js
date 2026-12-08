@@ -145,7 +145,7 @@
   });
   R.img = (src) => { const c = src && imgCache.get(src); return c && c.complete && c.naturalWidth ? c : null; };
   R.loadCard = async (card) => {
-    const srcs = [card.art && card.art.src, card.back && card.back.art && card.back.art.src, card.emblemImg].filter(Boolean);
+    const srcs = [card.art && card.art.src, card.back && card.back.art && card.back.art.src, card.emblemImg, card.setIconImg].filter(Boolean);
     await Promise.all(srcs.map(R.loadImage));
   };
 

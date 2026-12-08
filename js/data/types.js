@@ -67,6 +67,7 @@ const tail = [
   { kind: 'head', label: 'Credits and printing' },
   { k: 'set', label: 'Set name (printed at the foot of the card; also groups your cards)', kind: 'text' },
   { k: 'setIcon', label: 'Set symbol (bottom corner)', kind: 'icon' },
+  { k: 'setIconImg', label: 'Your own set symbol (optional, replaces the icon above; a square picture works best)', kind: 'back' },
   { k: 'backImg', label: 'Custom back picture for this card (optional, replaces the deck back)', kind: 'back' },
   { k: 'author', label: 'Designer', kind: 'text' },
   { k: 'copies', label: 'Copies to print', kind: 'num', min: 0, max: 20 }

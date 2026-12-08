@@ -562,7 +562,7 @@
     const base = 'community/' + entry.file.replace(/[^/]+$/, '');
     // pictures are stored as files next to the package; turn them back into embedded data for import
     const fix = async (art) => { if (art && art.src && !/^data:/.test(art.src)) art.src = await toData(base + art.src); };
-    for (const c of o.cards || []) { await fix(c.art); if (c.back) await fix(c.back.art); if (c.emblemImg && !/^data:/.test(c.emblemImg)) c.emblemImg = await toData(base + c.emblemImg); }
+    for (const c of o.cards || []) { await fix(c.art); if (c.back) await fix(c.back.art); if (c.emblemImg && !/^data:/.test(c.emblemImg)) c.emblemImg = await toData(base + c.emblemImg); if (c.setIconImg && !/^data:/.test(c.setIconImg)) c.setIconImg = await toData(base + c.setIconImg); }
     if (o.adventure) await fix(o.adventure.cover);
     return o;
   };
