@@ -128,11 +128,14 @@
     .replace(/\{(combat|agility|cunning|lore)\}/gi, (m, k) => `<span class="sk sk-${k.toLowerCase()}">${k.toUpperCase()}</span>`)
     .replace(/\{x\}/gi, '<span class="xmark">X</span>').replace(/\{(glory|fortune)\}/gi, (m, k) => `<strong>${k.toUpperCase()}</strong>`).replace(/\n/g, '<br>');
   B.esc = esc;
+  /* Only https links or files on this site, never other schemes. */
+  B.audioSrc = (u) => { u = String(u || '').trim(); return /^https:\/\//i.test(u) || /^[\w][\w\-./]*\.(mp3|m4a|ogg|wav)$/i.test(u) && !u.includes('..') ? u : ''; };
   B.html = (a, cards) => {
     const p = (t) => t ? `<p>${B.md(t)}</p>` : '';
     let h = `<header class="adv-head"><p class="kicker">A Fortune and Glory fan adventure</p><h1>${esc(a.title)}</h1>${a.tagline ? `<p class="tagline">${B.md(a.tagline)}</p>` : ''}
       <dl class="meta">${[['Version', a.version],['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty], ['Needs', (a.components || []).join(', ')], ['Designer', a.author]].filter(m => m[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>`;
-    if (a.story) h += `<section><h2>The story</h2><p class="story">${B.md(a.story)}</p></section>`;
+    const au = B.audioSrc(a.storyAudio);
+    if (a.story || au) h += `<section><h2>The story</h2>${au ? `<figure class="story-audio"><audio controls preload="none" src="${esc(au)}"></audio><figcaption>Listen to the story read aloud</figcaption></figure>` : ''}${a.story ? `<p class="story">${B.md(a.story)}</p>` : ''}</section>`;
     const steps = (a.setup || []).filter(Boolean); if (steps.length) h += `<section><h2>Setup</h2><ol>${steps.map(s => `<li>${B.md(s)}</li>`).join('')}</ol></section>`;
     const rules = (a.rules || []).filter(r => r && (r.title || r.text)); if (rules.length) h += `<section><h2>Special rules</h2>${rules.map(r => `${r.title ? `<h3>${esc(r.title)}</h3>` : ''}${p(r.text)}`).join('')}</section>`;
     (a.tables || []).filter(t => (t.rows || []).length).forEach(t => { h += `<section><h2>${esc(t.title || 'Table')}</h2><table class="dtable">${t.rows.map(r => `<tr><th>${esc(r.roll)}</th><td>${r.title ? `<strong>${esc(r.title)}</strong> – ` : ''}${B.md(r.text)}</td></tr>`).join('')}</table></section>`; });

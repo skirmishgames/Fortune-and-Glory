@@ -500,7 +500,8 @@
         h('div', { class: 'row' }, h('div', { class: 'grow' }, txt('players', 'Players')), h('div', { class: 'grow' }, txt('length', 'Playing time')), h('div', { class: 'grow' }, field('Difficulty', diff))),
         h('span', { class: 'f-label' }, 'Game modes'), modes, h('span', { class: 'f-label', style: 'margin-top:10px' }, 'Boxes needed'), comps,
         h('div', { style: 'margin-top:12px' }, coverWrap)),
-      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Story'), txt('story', 'Introduction read aloud before play', 5)),
+      h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Story'), txt('story', 'Introduction read aloud before play', 5),
+        txt('storyAudio', 'Story audio (optional)', 0, 'A link to an MP3 of the story read aloud, starting with https://')),
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Setup'), h('p', { class: 'hint' }, 'Write the changes to normal setup, one step at a time.'), setupEd),
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Special rules'), rulesEd),
       h('div', { class: 'panel' }, h('div', { class: 'sec-head' }, 'Dice tables'), h('p', { class: 'hint' }, 'Random events, plot charts, capture charts. Rolls can be single numbers or ranges like 2-3.'), tablesEd),
@@ -588,7 +589,7 @@
           h('p', { class: 'small muted', style: 'margin:0 0 6px' }, [`by ${e.author || 'unknown'}`, e.kind === 'adventure' ? 'Adventure' : 'Card set', e.cards ? `${e.cards} cards` : null, e.added].filter(Boolean).join(' · ')),
           e.summary ? h('p', { style: 'margin:0 0 6px' }, e.summary) : null,
           h('div', { class: 'row' }, e.playtested ? h('span', { class: 'badge green' }, 'Playtested') : h('span', { class: 'badge red' }, 'Needs playtest'), e.version ? h('span', { class: 'badge grey' }, 'v' + e.version) : null,
-            !e.playtested && e.feedback ? h('span', { class: 'small muted' }, `${e.feedback} of ${PT_NEEDED} reports`) : null, e.example ? h('span', { class: 'badge' }, 'Example') : null))));
+            !e.playtested && e.feedback ? h('span', { class: 'small muted' }, `${e.feedback} of ${PT_NEEDED} reports`) : null, e.example ? h('span', { class: 'badge' }, 'Example') : null, e.audio ? h('span', { class: 'badge grey' }, 'Narrated story') : null))));
       });
     };
     kind.onchange = draw; play.onchange = draw; draw();

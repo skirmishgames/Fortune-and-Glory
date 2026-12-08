@@ -24,7 +24,8 @@
       ],
       "artCredit": "No pictures yet, placeholder icons",
       "icon": "mountain-climbing",
-      "file": "the-crowe-expedition/package.json"
+      "file": "the-crowe-expedition/package.json",
+      "audio": true
     },
     {
       "id": "adventures-in-the-lost-world",

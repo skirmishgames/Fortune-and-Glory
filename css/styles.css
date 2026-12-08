@@ -219,6 +219,9 @@ details.picker > summary svg { width: 28px; height: 28px; fill: var(--ink); back
 .reader .adv-head { text-align: center; border-bottom: 2px solid var(--gold); padding-bottom: 14px; margin-bottom: 16px; }
 .reader .kicker { font-family: var(--display); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; font-size: .75rem; color: var(--accent); margin: 0 0 4px; }
 .reader .tagline { font-style: italic; font-size: 1.1rem; color: var(--muted); }
+.story-audio { margin: 0 0 12px; }
+.story-audio audio { width: 100%; max-width: 520px; display: block; }
+.story-audio figcaption { font-size: .82rem; opacity: .75; margin-top: 4px; }
 .reader .story { font-family: "IM Fell English", Georgia, serif; font-style: italic; font-size: 1.12rem; }
 .reader dl.meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 10px 0 0; }
 .reader dl.meta div { display: flex; gap: 6px; font-size: .9rem; }
