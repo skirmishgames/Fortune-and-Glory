@@ -18,7 +18,9 @@ FG.SIZES = {
   wide: { w: 88.9, h: 63.5, label: 'Landscape card (88.9 x 63.5 mm)' },
   hero: { w: 203.2, h: 135.5, label: 'Hero sheet (203 x 135 mm)' },
   org: { w: 101.6, h: 152.4, label: 'Vile Organization card (4 x 6 in)' },
-  orgWide: { w: 152.4, h: 101.6, label: 'Vile Organization landscape card (6 x 4 in)' }
+  orgWide: { w: 152.4, h: 101.6, label: 'Vile Organization landscape card (6 x 4 in)' },
+  token: { w: 25, h: 25, label: 'Round token (25 mm)' },
+  standee: { w: 25, h: 115, label: 'Fold-over standee strip (25 x 115 mm)' }
 };
 
 /* Deck colours. Each deck gets its own frame so cards sort at a glance. */
@@ -38,7 +40,9 @@ FG.DECKS = {
   artifact: { label: 'Artifact', frame: '#9a7a2a', frame2: '#5a4310', back: 'Artifact' },
   adventure: { label: 'Adventure', frame: '#6b6457', frame2: '#37332b', back: 'Adventure' },
   hero: { label: 'Hero', frame: '#24382b', frame2: '#101b14', back: null },
-  vile: { label: 'Vile Organization', frame: '#5a2a1a', frame2: '#2a120a', back: 'Vile Organization' }
+  vile: { label: 'Vile Organization', frame: '#5a2a1a', frame2: '#2a120a', back: 'Vile Organization' },
+  token: { label: 'Tokens and markers', frame: '#b8892a', frame2: '#5a3d08', back: null },
+  standee: { label: 'Standees', frame: '#6c6c6c', frame2: '#2c2c2c', back: null }
 };
 
 FG.EMBLEMS = ['skull-crossed-bones', 'eagle-emblem', 'evil-hand', 'dragon-head', 'fist', 'all-seeing-eye',
@@ -63,6 +67,10 @@ const common = (deck) => [
   { k: 'name', label: 'Title', kind: 'text' },
   { k: 'art', label: 'Art', kind: 'art' },
   { k: 'icon', label: 'Placeholder icon (used when there is no art)', kind: 'icon' }
+];
+const badge = (p = '') => [
+    { k: p + 'badge', label: 'Keyword badge (round icon at the top right of the text, e.g. Animal, Monster or Sidekick; optional)', kind: 'icon', none: true },
+    { k: p + 'badgeColor', label: 'Badge colour', kind: 'select', opts: [['red', 'Red'], ['green', 'Green'], ['blue', 'Blue'], ['gold', 'Gold'], ['black', 'Black']] },
 ];
 const tail = [
   { kind: 'head', label: 'Credits and printing' },
@@ -94,6 +102,7 @@ FG.TYPES = {
       { k: 'testJoin', label: 'Between tests', kind: 'select', opts: [['or', 'or (hero chooses)'], ['and', 'and (pass all)']] },
       { k: 'fight', label: 'Fight option', kind: 'fight' },
       { k: 'text', label: 'Extra rules text', kind: 'area' },
+      ...badge(),
       { kind: 'head', label: 'Cliffhanger side' },
       { k: 'back.name', label: 'Title', kind: 'text' },
       { k: 'back.art', label: 'Art', kind: 'art' },
@@ -105,6 +114,7 @@ FG.TYPES = {
       { k: 'back.testJoin', label: 'Between tests', kind: 'select', opts: [['or', 'or'], ['and', 'and']] },
       { k: 'back.fight', label: 'Fight option', kind: 'fight' },
       { k: 'back.text', label: 'Extra rules text', kind: 'area' },
+      ...badge('back.'),
       ...tail
     ]
   },
@@ -155,6 +165,7 @@ FG.TYPES = {
       { k: 'text', label: 'Rules text', kind: 'area' },
       { k: 'text2', label: 'Second option (printed under a centred "or"; leave empty for a one-option card)', kind: 'area' },
       { k: 'flavour', label: 'Quote', kind: 'area' },
+      ...badge(),
       ...tail
     ]
   },
@@ -172,6 +183,7 @@ FG.TYPES = {
       { k: 'text', label: 'Rules text', kind: 'area' },
       { k: 'text2', label: 'Second option (printed under a centred "or"; leave empty for a one-option card)', kind: 'area' },
       { k: 'flavour', label: 'Quote', kind: 'area' },
+      ...badge(),
       ...tail
     ]
   },
@@ -192,6 +204,7 @@ FG.TYPES = {
       { k: 'fight', label: 'Fight option', kind: 'fight' },
       { k: 'text', label: 'Rules text', kind: 'area' },
       { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...badge(),
       ...tail
     ]
   },
@@ -213,6 +226,7 @@ FG.TYPES = {
       { k: 'escorted', label: 'Escorted (draw another enemy and add together)', kind: 'check' },
       { k: 'text', label: 'Special rules', kind: 'area' },
       { k: 'escape', label: 'Escape test', kind: 'test' },
+      ...badge(),
       ...tail
     ]
   },
@@ -249,6 +263,7 @@ FG.TYPES = {
       { k: 'immobile', label: 'Immobile', kind: 'check' },
       { k: 'text', label: 'Rules text', kind: 'area' },
       { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...badge(),
       ...tail
     ]
   },
@@ -267,6 +282,7 @@ FG.TYPES = {
       { k: 'immobile', label: 'Immobile', kind: 'check' },
       { k: 'text', label: 'Rules text', kind: 'area' },
       { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...badge(),
       ...tail
     ]
   },
@@ -283,6 +299,7 @@ FG.TYPES = {
       { k: 'bonuses', label: 'Skill bonuses', kind: 'bonuses' },
       { k: 'text', label: 'Rules text', kind: 'area' },
       { k: 'flavour', label: 'Flavour or quote', kind: 'area' },
+      ...badge(),
       ...tail
     ]
   },
@@ -423,8 +440,83 @@ FG.TYPES = {
   }
 };
 
-FG.TYPE_ORDER = ['danger', 'artifact', 'adventure', 'event', 'villainEvent', 'city', 'enemy', 'villain', 'gear', 'ally',
-  'common', 'mission', 'location', 'hero'];
+/* Two-sided types built from existing ones. */
+{
+  const strip = (fs) => fs.filter(f => !tail.includes(f));
+  const pre = (fs, p) => fs.map(f => f.k ? Object.assign({}, f, { k: p + f.k }) : f);
+  const en = strip(FG.TYPES.enemy.fields);
+  FG.TYPES.enemyRef = {
+    label: 'Enemy reference card', size: 'poker', deck: 'enemy', twoSided: true,
+    blurb: 'A two-sided enemy card kept beside the board, such as a Vile Organization\'s henchmen on one side and another enemy on the other.',
+    defaults: Object.assign(JSON.parse(JSON.stringify(FG.TYPES.enemy.defaults)), { name: 'Cult Acolyte', icon: 'hooded-figure', keywords: 'Cultist, Infantry', glory: 4, dice: 3, wounds: 4,
+      text: 'Gains +1 Fight Dice in a space with a Nest.', back: { name: 'Giant Spider', icon: 'hanging-spider', keywords: 'Animal, Spider', glory: 3, dice: 4, wounds: 3,
+      deckName: 'Enemies', escape: { skill: 'agility', target: 6, succ: 1 }, text: 'Fight Dice rolls of 6 cause two Hits each.' } }),
+    fields: [{ kind: 'head', label: 'Front' }, ...en, { kind: 'head', label: 'Back' }, ...pre(en.filter(f => f.k !== 'deckName'), 'back.'), ...tail]
+  };
+  const ch = FG.TYPES.vileTactics;
+  FG.TYPES.vileCharts = {
+    label: 'Capture and Deadly Plot chart', size: 'org', deck: 'vile', twoSided: true,
+    blurb: 'A large two-sided D6 chart for a Vile Organization: what happens to a captured hero on one side, its Deadly Plots on the other.',
+    defaults: { name: 'Captured by the Cult!', emblem: 'hanging-spider',
+      rows: [
+        { roll: '1-3', title: 'Wrapped in Silk', text: 'Move the Villain Track 1 step forward.\n**Escape:** {agility} 5+ {x}{x} **Glory: 1**\nIf the Hero does not Escape they must test again next turn.' },
+        { roll: '4-6', title: 'The Larder', text: '**Escape:** {combat} 6+ {x} (No Gear) **Glory: 2**\nIf the Hero does not Escape, they take 1 Wound and must repeat the test immediately.' }],
+      back: { name: 'Cult Deadly Plots', rows: [
+        { roll: '1-3', title: 'The Queen Hatches', flavour: 'Something stirs beneath the temple.', text: 'Place a Nest in a Random Location. Until it is destroyed, every Acolyte gains +1 Fight Dice.' },
+        { roll: '4-6', title: 'Web over the World', flavour: 'Every port is caught in the threads.', text: 'Move the Villain Track 2 steps forward. A Hero who destroys a Nest this game moves it back 1.' }] } },
+    fields: [
+      { kind: 'head', label: 'Front (Captured chart)' },
+      { k: 'name', label: 'Title (e.g. Captured by the Cult!)', kind: 'text' },
+      { k: 'emblem', label: 'Emblem coin (optional)', kind: 'icon', set: 'emblems', none: true },
+      { k: 'sections', label: 'Opening rules (optional)', kind: 'sections', max: 2 },
+      { k: 'rows', label: 'D6 results (use {agility} 5+ {x} for a test)', kind: 'rows', max: 6 },
+      { kind: 'head', label: 'Back (Deadly Plots chart)' },
+      { k: 'back.name', label: 'Title (e.g. Cult Deadly Plots)', kind: 'text' },
+      { k: 'back.sections', label: 'Opening rules (optional)', kind: 'sections', max: 2 },
+      { k: 'back.rows', label: 'D6 results', kind: 'rows', max: 6 },
+      ...tail
+    ]
+  };
+  FG.TOKEN_COLOURS = [['gold', 'Gold'], ['red', 'Red'], ['green', 'Green'], ['blue', 'Blue'], ['black', 'Black'], ['white', 'White'], ['purple', 'Purple']];
+  FG.TYPES.token = {
+    label: 'Token or marker', size: 'token', deck: 'token', twoSided: true,
+    blurb: 'A round 25 mm counter: outposts, villain markers, capture tokens or anything else that sits on the board.',
+    defaults: { name: 'Spider Nest', icon: 'spider-web', fill: 'gold', ring: 'black', label: '', copies: 4,
+      back: { fill: 'black', icon: '', label: '' } },
+    fields: [
+      { kind: 'head', label: 'Front' },
+      { k: 'name', label: 'Name (for your library)', kind: 'text' },
+      { k: 'art', label: 'Picture (fills the circle; leave empty to use the icon)', kind: 'art' },
+      { k: 'icon', label: 'Icon', kind: 'icon' },
+      { k: 'fill', label: 'Background colour', kind: 'select', opts: FG.TOKEN_COLOURS },
+      { k: 'ring', label: 'Rim colour', kind: 'select', opts: FG.TOKEN_COLOURS },
+      { k: 'label', label: 'Label across the bottom (optional, e.g. Doctor Syn)', kind: 'text' },
+      { k: 'emblem', label: 'Faction coin (bottom left, optional)', kind: 'icon', set: 'emblems', none: true },
+      { kind: 'head', label: 'Back' },
+      { k: 'back.art', label: 'Picture (optional)', kind: 'art' },
+      { k: 'back.icon', label: 'Icon (optional)', kind: 'icon', none: true },
+      { k: 'back.fill', label: 'Background colour', kind: 'select', opts: FG.TOKEN_COLOURS },
+      { k: 'back.label', label: 'Label (optional)', kind: 'text' },
+      ...tail.filter(f => !['setIcon', 'setIconImg', 'backImg'].includes(f.k))
+    ]
+  };
+  FG.TYPES.standee = {
+    label: 'Standee', size: 'standee', deck: 'standee',
+    blurb: 'A fold-over paper figure: the picture prints twice, back to back, with tabs that slot into a base.',
+    defaults: { name: 'Cult Acolyte', icon: 'hooded-figure', bg: 'white', copies: 4 },
+    fields: [
+      { k: 'name', label: 'Name (printed small under the figure if "Show name" is ticked)', kind: 'text' },
+      { k: 'showName', label: 'Show name', kind: 'check' },
+      { k: 'art', label: 'Figure picture (a cut-out on a plain or see-through background works best)', kind: 'art' },
+      { k: 'icon', label: 'Placeholder icon', kind: 'icon' },
+      { k: 'bg', label: 'Background', kind: 'select', opts: [['white', 'White'], ['parchment', 'Parchment'], ['dark', 'Dark']] },
+      ...tail.filter(f => !['setIcon', 'setIconImg', 'backImg'].includes(f.k))
+    ]
+  };
+}
+
+FG.TYPE_ORDER = ['danger', 'artifact', 'adventure', 'event', 'villainEvent', 'city', 'enemy', 'enemyRef', 'villain', 'gear', 'ally',
+  'common', 'mission', 'location', 'hero', 'vileOrg', 'vileTactics', 'vileOutpost', 'vileCharts', 'vileZeppelin', 'token', 'standee'];
 
 FG.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 FG.clone = (o) => JSON.parse(JSON.stringify(o));

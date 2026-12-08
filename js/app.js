@@ -80,7 +80,7 @@
 
   const zoomCard = async (c) => {
     const wrap = h('div', {}, h('h2', {}, c.name || 'Card'));
-    const sides = R.sides(c).concat(FG.TYPES[c.type].twoSided || c.type === 'hero' ? [] : ['deckback']);
+    const sides = R.sides(c).concat(FG.TYPES[c.type].twoSided || c.type === 'hero' || c.type === 'standee' ? [] : ['deckback']);
     const row = h('div', { class: 'row', style: 'align-items:flex-start' }); wrap.appendChild(row);
     for (const s of sides) { const im = h('img', { alt: '', style: `width:${c.type === 'hero' ? '100%' : '300px'};max-width:100%;border-radius:10px` }); row.appendChild(im); im.src = await thumb(c, s, 200); }
     openModal(wrap, true);
@@ -372,7 +372,7 @@
     const t = FG.TYPES[c.type]; const isHero = c.type === 'hero', wide = t.size === 'wide';
     let side = 'front';
     const canvas = h('canvas'); const saved = h('span', { class: 'saved' });
-    const sides = R.sides(c).concat(FG.TYPES[c.type].twoSided || c.type === 'hero' ? [] : ['deckback']);
+    const sides = R.sides(c).concat(FG.TYPES[c.type].twoSided || c.type === 'hero' || c.type === 'standee' ? [] : ['deckback']);
     const labels = { front: c.type === 'danger' ? 'Danger' : 'Front', back: c.type === 'danger' ? 'Cliffhanger' : 'Back', deckback: 'Card back' };
     const st = h('div', { class: 'side-tabs' }, ...sides.map(s => h('button', { type: 'button', class: s === side ? 'on' : '', onclick: (e) => { side = s; st.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.target.classList.add('on'); paint(); } }, labels[s])));
     const paint = () => R.canvas(c, side, isHero ? 110 : /^org/.test(t.size) ? 140 : 200, canvas);

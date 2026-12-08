@@ -27,16 +27,16 @@
     const paper = opt.paper || 'letter', dpi = opt.dpi || 300, backs = opt.backs !== false; const progress = opt.progress || (() => {});
     await FG.R.fontsReady(); for (const c of cards) await FG.R.loadCard(c);
     const Doc = jsPDFCtor(); if (!Doc) throw new Error('PDF library failed to load.');
-    let doc = null; let done = 0; const total = cards.reduce((a, c) => a + Math.max(0, c.copies == null ? 1 : +c.copies) * (backs && c.type !== 'hero' ? 2 : 1), 0);
+    let doc = null; let done = 0; const total = cards.reduce((a, c) => a + Math.max(0, c.copies == null ? 1 : +c.copies) * (backs && c.type !== 'hero' && c.type !== 'standee' ? 2 : 1), 0);
     const bySize = {};
     cards.forEach(c => { const n = c.copies == null ? 1 : +c.copies; const sz = FG.TYPES[c.type].size; for (let i = 0; i < n; i++) (bySize[sz] = bySize[sz] || []).push(c); });
     const canvas = document.createElement('canvas');
     const addPage = (g) => { if (!doc) doc = new Doc({ orientation: g.orient, unit: 'mm', format: [g.pw, g.ph].sort((a, b) => g.orient === 'landscape' ? b - a : a - b) }); else doc.addPage([g.pw, g.ph].sort((a, b) => g.orient === 'landscape' ? b - a : a - b), g.orient); };
-    for (const size of ['poker', 'wide', 'org', 'orgWide', 'hero']) {
+    for (const size of ['poker', 'wide', 'org', 'orgWide', 'hero', 'token', 'standee']) {
       const list = bySize[size]; if (!list) continue; const g = grid(size, paper);
       for (let p = 0; p < list.length; p += g.per) {
         const page = list.slice(p, p + g.per);
-        for (const pass of backs && size !== 'hero' ? ['front', 'back'] : ['front']) {
+        for (const pass of backs && size !== 'hero' && size !== 'standee' ? ['front', 'back'] : ['front']) {
           addPage(g);
           for (let i = 0; i < page.length; i++) {
             const c = page[i]; let col = i % g.cols; const row = Math.floor(i / g.cols);

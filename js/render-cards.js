@@ -313,7 +313,7 @@
     bannerSteel(ctx, o.keywords != null ? o.keywords : c.keywords);
     if (o.plank) { img(ctx, 'plank', 45, 46, 665, 74); smallCaps(ctx, c.name, 410, 84, 470, 42, { color: '#fffdf2', stroke: '#140c04', strokeW: 6 }); }
     else titleBrass(ctx, c.name);
-    return { x: 92, y: 636, w: 566, h: 342 };
+    return { x: 92, y: 636, w: c.badge ? 500 : 566, h: 342 };
   };
 
   const T = R.tmpl = {};
@@ -692,11 +692,75 @@
     if (wide) ctx.restore();
   };
 
+  /* ---------- keyword badge (Animal, Monster, Sidekick and the like) ---------- */
+  const BADGE_COL = { red: ['#e0402c', '#7d0f06'], green: ['#5db04a', '#1e5414'], blue: ['#4c8fd6', '#173f73'], gold: ['#f2c94a', '#8a5a08'], black: ['#4a4a4a', '#0c0c0c'] };
+  const kwBadge = (ctx, s, cx, cy, r) => {
+    if (!s || !s.badge) return; const col = BADGE_COL[s.badgeColor] || BADGE_COL.red;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, 2, cx, cy, r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = r * 0.13; ctx.strokeStyle = '#fff8ea'; ctx.stroke(); ctx.lineWidth = r * 0.05; ctx.strokeStyle = '#1a0c04'; ctx.stroke(); ctx.restore();
+    R.icon(ctx, s.badge, cx - r * 0.62, cy - r * 0.62, r * 1.24, '#ffffff');
+  };
+  { const wrap = (name, fn) => { const f = T[name]; T[name] = (ctx, c, side) => { f(ctx, c, side); fn(ctx, c, side); }; };
+    ['event', 'villainEvent', 'city', 'gear', 'ally', 'common'].forEach(n => wrap(n, (ctx, c) => kwBadge(ctx, c, c.activate ? 584 : 652, 668, 34)));
+    wrap('enemy', (ctx, c) => kwBadge(ctx, c, 640, 672, 36));
+    wrap('danger', (ctx, c, side) => kwBadge(ctx, side === 'back' ? Object.assign({}, c.back || {}) : c, 646, 692, 36)); }
+
+  /* ---------- two-sided cards built from other templates ---------- */
+  const keep = (c) => ({ id: c.id, set: c.set, setIcon: c.setIcon, setIconImg: c.setIconImg, author: c.author, deckName: c.deckName, emblem: c.emblem, emblemImg: c.emblemImg });
+  T.enemyRef = (ctx, c, side) => T.enemy(ctx, side === 'back' ? Object.assign(keep(c), { emblem: '', emblemImg: '' }, c.back || {}, { id: c.id + 'b' }) : c);
+  T.vileCharts = (ctx, c, side) => T.vileTactics(ctx, side === 'back' ? Object.assign(keep(c), c.back || {}) : c);
+
+  /* ---------- tokens (600 x 600 template = 25 mm) ---------- */
+  const TOK = { gold: ['#ffe58a', '#e0a91c', '#8a5a08'], red: ['#ff7b62', '#c22612', '#5c0a03'], green: ['#9fe08a', '#3f8a2e', '#163d0e'], blue: ['#9cc8ff', '#2e68a8', '#0f2a4d'],
+    black: ['#4a4744', '#1b1a19', '#050505'], white: ['#ffffff', '#ece6d8', '#9c9585'], purple: ['#c9a2f0', '#6b3fa0', '#2a1145'] };
+  const tokenFace = (ctx, s, seed) => {
+    const C = 300, R0 = 296, rim = 34, inner = R0 - rim; const fill = TOK[s.fill] || TOK.gold, ring = TOK[s.ring] || TOK.black;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 600, 600);
+    ctx.beginPath(); ctx.arc(C, C, R0, 0, Math.PI * 2); const gr = ctx.createRadialGradient(C - 80, C - 90, 40, C, C, R0); gr.addColorStop(0, ring[0]); gr.addColorStop(0.55, ring[1]); gr.addColorStop(1, ring[2]); ctx.fillStyle = gr; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(C, C, inner, 0, Math.PI * 2); ctx.clip();
+    const g = ctx.createRadialGradient(C - 90, C - 100, 20, C, C, inner); g.addColorStop(0, fill[0]); g.addColorStop(0.6, fill[1]); g.addColorStop(1, fill[2]); ctx.fillStyle = g; ctx.fillRect(0, 0, 600, 600);
+    const im = s.art && s.art.src && R.img(s.art.src);
+    if (im) { const a = s.art, z = a.zoom || 1, k = Math.max(2 * inner / im.naturalWidth, 2 * inner / im.naturalHeight) * z, w = im.naturalWidth * k, h = im.naturalHeight * k;
+      ctx.drawImage(im, C - w / 2 + (a.x || 0) * inner, C - h / 2 + (a.y || 0) * inner, w, h); }
+    else if (s.icon) { const sz = inner * 1.25; R.icon(ctx, s.icon, C - sz / 2 + 5, C - sz / 2 + 5, sz, 'rgba(0,0,0,.35)'); R.icon(ctx, s.icon, C - sz / 2, C - sz / 2, sz, s.fill === 'white' || s.fill === 'gold' ? '#8e1a12' : '#fff6e2'); }
+    const sh = ctx.createRadialGradient(C, C, inner * 0.78, C, C, inner); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, 600, 600);
+    ctx.restore();
+    if (s.label) { const t = String(s.label).toUpperCase(); let size = 78; ctx.font = `400 ${size}px ${BANG}`; while (ctx.measureText(t).width > inner * 1.55 && size > 30) { size -= 2; ctx.font = `400 ${size}px ${BANG}`; }
+      line(ctx, t, C + (s.emblem || s.emblemImg ? 36 : 0), C + inner * 0.68, inner * 1.6, { size, family: BANG, color: '#fffdf2', stroke: '#140c04', strokeW: size * 0.16 }); }
+    if (s.emblem || s.emblemImg) factionCoin(ctx, s, C - inner * 0.62, C + inner * 0.55, 46);
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(C, C, R0, 0, Math.PI * 2); ctx.stroke();
+  };
+  T.token = (ctx, c, side) => {
+    if (side === 'back') { const b = c.back || {}; tokenFace(ctx, { fill: b.fill || 'black', ring: c.ring || 'black', icon: b.icon, art: b.art, label: b.label }, R.hash(c.id + 'b')); }
+    else tokenFace(ctx, c, R.hash(c.id));
+  };
+
+  /* ---------- standees (500 x 2300 template = 25 x 115 mm) ---------- */
+  T.standee = (ctx, c) => {
+    const W = 500, TAB = 300, PANEL = 850, BG = { white: '#ffffff', parchment: '#efe0bb', dark: '#2a241d' };
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, 2300);
+    const panel = (y, flip) => {
+      ctx.save(); if (flip) { ctx.translate(W, y * 2 + PANEL); ctx.rotate(Math.PI); }
+      ctx.beginPath(); ctx.rect(0, y, W, PANEL); ctx.clip(); ctx.fillStyle = BG[c.bg] || BG.white; ctx.fillRect(0, y, W, PANEL);
+      const im = c.art && c.art.src && R.img(c.art.src);
+      if (im) { const a = c.art, z = a.zoom || 1, k = Math.min(W / im.naturalWidth, (PANEL - (c.showName ? 70 : 10)) / im.naturalHeight) * z, w = im.naturalWidth * k, h = im.naturalHeight * k;
+        ctx.drawImage(im, (W - w) / 2 + (a.x || 0) * W, y + PANEL - (c.showName ? 70 : 10) - h + (a.y || 0) * PANEL, w, h); }
+      else { const sz = W * 0.8; R.icon(ctx, c.icon || 'person', (W - sz) / 2, y + PANEL - sz - 90, sz, c.bg === 'dark' ? '#e8dcc0' : '#2a1d10'); }
+      if (c.showName && c.name) line(ctx, String(c.name).toUpperCase(), W / 2, y + PANEL - 36, W - 30, { size: 40, family: OSW, weight: 700, color: c.bg === 'dark' ? '#fffdf2' : '#1e140a' });
+      ctx.restore();
+    };
+    const tab = (y) => { ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.strokeRect(2, y + 2, W - 4, TAB - 4); ctx.beginPath(); ctx.moveTo(W / 2, y + (y ? TAB * 0.45 : 0)); ctx.lineTo(W / 2, y + (y ? TAB : TAB * 0.55)); ctx.stroke(); };
+    tab(0); panel(TAB, true); panel(TAB + PANEL, false); tab(TAB + 2 * PANEL);
+    ctx.setLineDash([18, 14]); ctx.lineWidth = 3; ctx.strokeStyle = '#777'; [TAB, TAB + PANEL, TAB + 2 * PANEL].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }); ctx.setLineDash([]);
+    ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.strokeRect(2, 2, W - 4, 2296);
+  };
+
   /* ---------- backs ---------- */
   const BACK_IMG = { event: 'back-event', villainEvent: 'back-villainEvent', city: 'back-city', enemy: 'back-enemy', villain: 'back-villain', gear: 'back-gear', ally: 'back-ally', common: 'back-common', artifact: 'back-artifact', adventure: 'back-adventure', mission: 'back-mission', location: 'back-location' };
 
   /* ---------- override draw ---------- */
-  const SCALE = { poker: 750 / 63.5, wide: 1050 / 88.9, hero: 1800 / 203.2, org: 1200 / 101.6, orgWide: 1800 / 152.4 };
+  const SCALE = { poker: 750 / 63.5, wide: 1050 / 88.9, hero: 1800 / 203.2, org: 1200 / 101.6, orgWide: 1800 / 152.4, token: 600 / 25, standee: 500 / 25 };
   R.draw = (ctx, card, side = 'front', dpi = 150) => {
     const t = FG.TYPES[card.type]; const size = t.size; const sz = FG.SIZES[size]; const s = dpi / 25.4;
     ctx.save();

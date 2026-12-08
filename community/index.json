@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "entries": [
     {
       "id": "the-crowe-expedition",
@@ -47,6 +47,26 @@
       "cover": "adventures-in-the-lost-world/cover.jpg",
       "file": "adventures-in-the-lost-world/package.json",
       "sourceUrl": "https://boardgamegeek.com/filepage/263590/adventures-in-the-lost-world"
+    },
+    {
+      "id": "deadly-tong-of-doctor-syn",
+      "title": "The Deadly Tong of Doctor Syn",
+      "author": "Simon (dragoncymru)",
+      "kind": "adventure",
+      "summary": "Simon's fan expansion: a new Vile Organization led by Doctor Syn, Capture and Deadly Plot charts for all four Vile Organizations, 40 cards, tokens and standees.",
+      "cards": 46,
+      "added": "2026-12-08",
+      "updated": "2026-12-08",
+      "playtested": true,
+      "feedback": 0,
+      "version": "1.0",
+      "focus": [],
+      "artCredit": "From Simon's original cards",
+      "designerUrl": "https://boardgamegeek.com/user/dragoncymru",
+      "supportUrl": "https://buymeacoffee.com/dragoncymru",
+      "icon": "dragon-head",
+      "cover": "deadly-tong-of-doctor-syn/cover.jpg",
+      "file": "deadly-tong-of-doctor-syn/package.json"
     }
   ]
 }
