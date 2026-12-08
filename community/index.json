@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-07",
   "entries": [
     {
       "id": "the-crowe-expedition",
@@ -9,16 +9,17 @@
       "summary": "Find a lost professor, climb to the roof of the world and race the Nazis home with the Eye of the Mountain. Three acts, co-op or solo.",
       "cards": 18,
       "added": "2026-12-02",
-      "updated": "2026-12-02",
+      "updated": "2026-12-07",
       "playtested": false,
       "feedback": 0,
-      "version": "1.1",
+      "version": "1.2",
       "focus": [
         "Act I: is finding 2 of the 3 clues the right length, or does the hunt drag?",
         "The Mountain deck: are the five dangers too hard, too easy, or about right with Altitude?",
         "Professor Crowe: does the Injured rule make the trip home tense without feeling unfair?",
         "Pursuit table: does it keep pressure on during Act III? Any results that felt too harsh?",
         "Ilse Brandt at the Shambhala Gate: did the race for the temple coins feel close?",
+        "The Shambhala Gate: did it collapse, and did the collapse rule feel fair?",
         "Game length for your player count, and whether the villain track ever felt out of reach."
       ],
       "artCredit": "No pictures yet, placeholder icons",

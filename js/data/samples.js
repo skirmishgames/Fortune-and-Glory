@@ -39,7 +39,7 @@ FG.sample = () => {
       tests: [{ skill: 'agility', target: 5, succ: 2 }], testJoin: 'or', fight: none,
       back: { name: 'The Ropes Snap', keywords: 'Cliffhanger, Climbing', glory: 4, icon: 'skull-crossed-bones',
         flavour: 'You dangle by one hand as the planks tumble away below.', tests: [{ skill: 'agility', target: 4, succ: 3 }], testJoin: 'or', fight: none,
-        text: 'If you carry a Gear or Common Item with the Rope keyword, you need 1 less success.' } }),
+        text: 'If you carry a Gear card with Rope in its name, you need 1 less success.' } }),
     mk('danger', { name: 'Searchlights', keywords: 'Danger, Nazi, Sneak', glory: 3, icon: 'binoculars',
       flavour: 'Brandt\'s camp sits right on the pass. The beams sweep the snow.',
       tests: [{ skill: 'sneak', target: 3 }, { skill: 'cunning', target: 5, succ: 2 }], testJoin: 'or', fight: none,
@@ -109,11 +109,12 @@ FG.sample = () => {
       { title: 'Act I: The trail', text: 'A hero in a city with a clue marker may **investigate** during their Adventure phase, after resolving the City card and instead of selling, buying or healing there. Take the test on that city\'s Clue card. Pass: take the card and its bonus, and remove the marker. Fail: nothing happens, try again next turn. Clue cards belong to the group: being KO\'d never affects them, and an Occupied city can still be investigated. When the group holds **2 Clue cards**, the trail is found: go to Act II at once.' },
       { title: 'Act II: The roof of the world', text: 'Place **The Crowe Journal** and **"of the Last Camp"** as an artifact adventure in **the Himalayas**. It does not count towards the 4 artifacts on the board, and Villains never deploy to it except through The Ahnenerbe Expedition. If a normal artifact is already in the Himalayas, discard it and replace it as normal. Remaining clues can still be collected for their bonus.' },
       { title: 'The Mountain deck', text: 'At the Last Camp and the Shambhala Gate, draw dangers from the Mountain deck. Discard them to their own pile and do not reshuffle it. When the Mountain deck runs out, draw from the normal danger deck.' },
-      { title: 'Altitude', text: 'At the start of each Adventure phase, every hero in the Himalayas takes **1 wound** unless they pass an {agility} 4+ {x} test (no exerting), carry Gear with the Clothes keyword, or have Tenzin Dorje with them.' },
+      { title: 'Altitude', text: 'At the start of each Adventure phase, every hero in the Himalayas takes **1 wound** unless they pass an {agility} 4+ {x} test (no exerting) or have Tenzin Dorje with them.' },
       { title: 'Rescuing the professor', text: 'When the Last Camp is completed, the group chooses which hero takes the Crowe Journal and which takes **Professor Harlan Crowe**. Crowe counts against the Ally limit: a hero with no room discards an Ally first. If the hero with Crowe is KO\'d, Crowe stays in that space: mark it. Any hero who ends a move there may take him. If Crowe is left behind and a Nazi Villain or Soldier figure is in his space at the end of a Villain phase, **Crowe is captured** and the heroes lose. If a Villain recovers the Journal at the Last Camp, she takes Crowe with her: the heroes lose.' },
       { title: 'Act III: The Eye of the Mountain', text: 'The journal reveals where the Eye is kept. Place **The Eye of the Mountain** and **"of the Shambhala Gate"** as a temple adventure in **the Himalayas**, with the temple figure and 6 Fortune on the artifact card (4 with one hero). **Ilse Brandt** is deployed there at once, wherever she was, but does not search in the next Villain phase. The hero who takes the last Fortune takes the Eye (the temple treasure). If the hero carrying the Eye is KO\'d, do not roll for it: the Eye stays in that space (mark it with the temple figure). Any hero who ends a move there may take it. If a Nazi Villain or Soldier figure is there at the end of a Villain phase, the Nazis take it.' },
+      { title: 'If the Gate collapses', text: 'The Shambhala Gate collapses like any temple: discard its remaining Fortune, and every hero there makes its Escape test. **The Eye is not lost.** If any hero escapes, the group chooses one of them to take it. If nobody escapes, the Eye stays in that space, marked with the temple figure: any hero who ends a move there may take it, and the Nazis take it if a Nazi Villain or Soldier figure is there at the end of a Villain phase. A Villain caught in the collapse takes D6 Hits and is removed as normal.' },
       { title: 'The pursuit', text: 'From the moment a hero holds the Eye, roll on the **Pursuit table** at the start of every Villain phase, before the villain event. The hero with the Eye cannot sell it.' },
-      { title: 'Solo play', text: 'Use the Single Hero Solo Game rules. Only **1 Clue card** is needed to find the trail, and the temple holds 4 Fortune. Adventure special text is always used in this adventure.' }
+      { title: 'Solo play', text: 'Use the Single Hero Solo Game rules. There is no Initiative phase, so roll on the Radio crackle table at the start of your Move phase. Only **1 Clue card** is needed to find the trail, and the temple holds 4 Fortune. Adventure special text is always used in this adventure.' }
     ],
     tables: [
       { title: 'Radio crackle (start of each Initiative phase in Acts I and II)', rows: [
@@ -125,21 +126,22 @@ FG.sample = () => {
         { roll: '6', title: 'Clear signal', text: 'Look at the Danger sides of the top 3 Mountain cards and put them back in any order, without turning them over.' }] },
       { title: 'Pursuit table (every Villain phase once a hero holds the Eye)', rows: [
         { roll: '1-2', title: 'Nazi Soldiers', text: 'Place a Nazi Soldier in the space of the hero with the Eye. That hero fights it now.' },
-        { roll: '3', title: 'Brandt closes in', text: 'Place Ilse Brandt in the space of the hero with the Eye, wherever she is. That hero fights her for one round, then return her to her card, Ready.' },
+        { roll: '3', title: 'Brandt closes in', text: 'Place Ilse Brandt in the space of the hero with the Eye, wherever she is, with her Bodyguards as normal. That hero fights her for one round, then return her to her card, Ready.' },
         { roll: '4', title: 'Avalanche', text: 'Each hero in a space with the Mountains terrain icon takes 1 wound unless they pass an {agility} 5+ {x} test.' },
         { roll: '5', title: 'Blizzard', text: 'Heroes in spaces with the Mountains terrain icon move 1 less space next Move phase.' },
         { roll: '6', title: 'Lucky break', text: 'The hero with the Eye draws an Event card.' }] }
     ],
     victory: 'The heroes win in the End phase when the hero carrying **the Eye of the Mountain** and the hero with **Professor Crowe** (they may be the same hero) are both in **London**.',
     defeat: 'The villain track reaches its target, **a Villain takes the last Fortune from the Eye or the Nazis take the Eye**, or **Professor Crowe is captured**.',
-    notes: 'The adventure plays in three acts: a city-hopping hunt, a climb with its own danger deck, and a temple raid followed by a race home. Expect Act I to take about a third of the game.\n\nIf it runs long with 4 heroes, try starting with 1 clue already collected (the group chooses which).\n\nVersion 1.1 tightens the rules after a check against the Revised Edition rulebook: Ilse starts Delayed and searches with 3 dice, the professor is only captured when left behind, the Eye can no longer be lost on a KO, and the Rope Bridge cliffhanger is worth 4 Glory.\n\nWritten by Ivan with help from Claude for the Fortune and Glory adventure workshop.',
-    version: '1.1',
+    notes: 'The adventure plays in three acts: a city-hopping hunt, a climb with its own danger deck, and a temple raid followed by a race home. Expect Act I to take about a third of the game.\n\nIf it runs long with 4 heroes, try starting with 1 clue already collected (the group chooses which).\n\nVersion 1.1 tightens the rules after a check against the Revised Edition rulebook: Ilse starts Delayed and searches with 3 dice, the professor is only captured when left behind, the Eye can no longer be lost on a KO, and the Rope Bridge cliffhanger is worth 4 Glory.\n\nVersion 1.2 closes gaps found once the expansion rulebooks were checked: what happens if the Shambhala Gate collapses, Radio crackle timing in the solo game, Ilse\'s Bodyguards on the Pursuit table, and two card lines that relied on keywords no official card uses (Clothes and Rope).\n\nWritten by Ivan with help from Claude for the Fortune and Glory adventure workshop.',
+    version: '1.2',
     playtest: { status: 'needs', feedback: 0, focus: [
       'Act I: is finding 2 of the 3 clues the right length, or does the hunt drag?',
       'The Mountain deck: are the five dangers too hard, too easy, or about right with Altitude?',
       'Professor Crowe: does the Injured rule make the trip home tense without feeling unfair?',
       'Pursuit table: does it keep pressure on during Act III? Any results that felt too harsh?',
       'Ilse Brandt at the Shambhala Gate: did the race for the temple coins feel close?',
+      'The Shambhala Gate: did it collapse, and did the collapse rule feel fair?',
       'Game length for your player count, and whether the villain track ever felt out of reach.'] },
     cardIds: cards.map(c => c.id)
   });
