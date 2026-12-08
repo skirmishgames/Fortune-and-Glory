@@ -8,7 +8,10 @@
   const cardsByType = (cards) => FG.TYPE_ORDER.map(t => [t, cards.filter(c => c.type === t)]).filter(([, l]) => l.length);
 
   const pageBg = (ctx, W, H, seed) => {
-    R.parchment(ctx, 0, 0, W, H, seed, { burn: 0.45 });
+    R.parchment(ctx, 0, 0, W, H, seed, { burn: 0.3, base: '#f3e6c4' });
+    /* a pale wash behind the text keeps contrast high when printed */
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(255,251,240,.72)'); g.addColorStop(1, 'rgba(255,248,230,.38)');
+    ctx.fillStyle = g; ctx.fillRect(10, 10, W - 20, H - 20);
     ctx.strokeStyle = 'rgba(90,50,15,.75)'; ctx.lineWidth = 1.1; ctx.strokeRect(8, 8, W - 16, H - 16);
     ctx.lineWidth = 0.35; ctx.strokeRect(9.8, 9.8, W - 19.6, H - 19.6);
     [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#6b3d12'; ctx.fill(); });
@@ -17,20 +20,33 @@
   /* Turn the adventure into fixed-height rows that can break across pages. */
   const rows = (ctx, a, cards, w) => {
     const out = [];
+    const BODY = 4.3, TEXT = '#1c1007';
     const para = (text, o = {}) => {
-      if (!text) return; const L = R.layout(ctx, text, w - (o.indent || 0), { size: o.size || 4, family: o.family || F.body, italic: o.italic, lh: 1.22 });
-      L.lines.forEach((ln, i) => out.push({ h: L.lh, draw: (x, y, ctx) => { if (i === 0 && o.first) o.first(x, y, L, ctx); R.drawLayout(ctx, { lines: [ln], lh: L.lh, size: L.size }, x + (o.indent || 0), y, w - (o.indent || 0), { align: 'left', color: o.color }); } }));
-      out.push({ h: o.after == null ? 2.2 : o.after, draw: () => {} });
+      if (!text) return;
+      const chunks = String(text).split('\n');
+      chunks.forEach((chunk, ci) => {
+        const bullet = /^\s*[-\u2022]\s+/.test(chunk); const t = bullet ? chunk.replace(/^\s*[-\u2022]\s+/, '') : chunk;
+        if (!t.trim()) { out.push({ h: 1.6, draw: () => {} }); return; }
+        const ind = (o.indent || 0) + (bullet ? 5 : 0);
+        const L = R.layout(ctx, t, w - ind, { size: o.size || BODY, family: o.family || F.body, italic: o.italic, lh: 1.34, tagDark: true });
+        L.lines.forEach((ln, i) => out.push({ h: L.lh, draw: (x, y, ctx) => {
+          if (i === 0 && ci === 0 && o.first) o.first(x, y, L, ctx);
+          if (i === 0 && bullet) { ctx.beginPath(); ctx.arc(x + (o.indent || 0) + 1.6, y + L.size * 0.58, L.size * 0.14, 0, Math.PI * 2); ctx.fillStyle = RED; ctx.fill(); }
+          R.drawLayout(ctx, { lines: [ln], lh: L.lh, size: L.size }, x + ind, y, w - ind, { align: 'left', color: o.color || TEXT });
+        } }));
+        if (bullet && ci < chunks.length - 1) out.push({ h: 0.9, draw: () => {} });
+      });
+      out.push({ h: o.after == null ? 3 : o.after, draw: () => {} });
     };
     const h2 = (text) => out.push({ h: 13, keep: 3, draw: (x, y, ctx) => {
       R.line(ctx, text.toUpperCase(), x, y + 7, w, { size: 6.4, family: F.cin, weight: 900, color: RED, align: 'left' });
       ctx.strokeStyle = 'rgba(142,28,18,.6)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(x, y + 11); ctx.lineTo(x + w, y + 11); ctx.stroke();
     } });
-    const h3 = (text) => out.push({ h: 7, keep: 2, draw: (x, y, ctx) => R.line(ctx, text, x, y + 4, w, { size: 4.6, family: F.title, color: INK, align: 'left' }) });
+    const h3 = (text) => out.push({ h: 9, keep: 2, draw: (x, y, ctx) => R.line(ctx, text, x, y + 5.6, w, { size: 5, family: F.title, color: INK, align: 'left' }) });
 
-    if (a.story) { h2('The story'); para(a.story, { family: F.fell, italic: true, size: 4.3 }); }
+    if (a.story) { h2('The story'); para(a.story, { italic: true, size: 4.5 }); }
     h2('What you need');
-    para(`**Players:** ${a.players || '-'}    **Mode:** ${modesText(a) || '-'}    **Length:** ${a.length || '-'}    **Difficulty:** ${a.difficulty || '-'}`);
+    para([['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty]].filter(m => m[1]).map(([k, v]) => `**${k}:** ${v}`).join('  \u00b7  '));
     para(`**Components:** ${(a.components || []).join(', ') || 'Base game'}${cards.length ? ', plus the new cards listed at the end of this booklet' : ''}.`);
     const steps = (a.setup || []).filter(Boolean);
     if (steps.length) {
@@ -42,12 +58,12 @@
     (a.tables || []).filter(t => t && (t.rows || []).length).forEach(t => {
       h2(t.title || 'Table');
       t.rows.forEach((r, i) => {
-        const L = R.layout(ctx, `${r.title ? '**' + r.title + '** – ' : ''}${r.text || ''}`, w - 22, { size: 3.9, lh: 1.2 });
-        const h = Math.max(8, L.h + 3.2);
+        const L = R.layout(ctx, `${r.title ? '**' + r.title + '** – ' : ''}${r.text || ''}`, w - 22, { size: 4.1, lh: 1.3, tagDark: true });
+        const h = Math.max(9, L.h + 3.6);
         out.push({ h, draw: (x, y, ctx) => {
           ctx.fillStyle = i % 2 ? 'rgba(120,80,30,.08)' : 'rgba(120,80,30,.16)'; ctx.fillRect(x, y, w, h);
           R.line(ctx, String(r.roll || i + 1), x + 9, y + h / 2, 16, { size: 4.6, family: F.title, color: RED });
-          R.drawLayout(ctx, L, x + 20, y + (h - L.h) / 2, w - 22, { align: 'left' });
+          R.drawLayout(ctx, L, x + 20, y + (h - L.h) / 2, w - 22, { align: 'left', color: '#1c1007' });
         } });
       });
       out.push({ h: 3, draw: () => {} });
@@ -60,7 +76,7 @@
     if (cards.length) {
       h2('New cards');
       cardsByType(cards).forEach(([t, list]) => para(`**${FG.TYPES[t].label}:** ${list.map(c => c.name + ((c.copies || 1) > 1 ? ` (x${c.copies})` : '')).join(', ')}`, { after: 1.2 }));
-      para('Print the card sheets from the workshop at 100% (actual size).', { italic: true, size: 3.6 });
+      para('Print the card sheets from the workshop at 100% (actual size).', { italic: true, size: 4 });
     }
     if (a.notes) { h2('Designer notes'); para(a.notes); }
     const pt = a.playtest || {};
@@ -68,7 +84,7 @@
       h2('Playtesting');
       para(`This is version **${a.version || '1.0'}** and it still needs playtesting. Please pay attention to:`);
       pt.focus.filter(Boolean).forEach(f => para('\u2022  ' + f, { indent: 4, after: 1 }));
-      para('Send your report to **skirmishgames.app@gmail.com**, or use the feedback button on the adventure page at fang.skirmishgames.app.', { italic: true, size: 3.7 });
+      para('Send your report to **skirmishgames.app@gmail.com**, or use the feedback button on the adventure page at fang.skirmishgames.app.', { italic: true, size: 4 });
     }
     return out;
   };
@@ -84,7 +100,7 @@
     const L = R.layout(ctx, (a.title || 'Untitled').toUpperCase(), W - 40, { size: 11, family: F.cin, lh: 1.05, bold: true, weightB: 900 });
     L.lines.forEach(ln => ln.words.forEach(wd => { wd.font = `900 ${L.size}px ${F.cin}`; }));
     R.drawLayout(ctx, L, 20, y, W - 40, { align: 'center', color: '#4a1208' }); y += L.h + 3;
-    if (a.tagline) { const T = R.layout(ctx, a.tagline, W - 50, { size: 5, family: F.fell, italic: true, lh: 1.2 }); R.drawLayout(ctx, T, 25, y, W - 50, { align: 'center' }); y += T.h + 6; }
+    if (a.tagline) { const T = R.layout(ctx, a.tagline, W - 50, { size: 5, family: F.body, italic: true, lh: 1.25 }); R.drawLayout(ctx, T, 25, y, W - 50, { align: 'center' }); y += T.h + 6; }
     const bx = 30, bw = W - 60, bh = 34; const by = Math.min(y, H - bh - 26);
     R.parchment(ctx, bx, by, bw, bh, seed + 5, { torn: true, shadow: true, base: '#f1e2bb', burn: 0.25 });
     const meta = [['Version', a.version], ['Players', a.players], ['Mode', modesText(a)], ['Length', a.length], ['Difficulty', a.difficulty], ['Needs', (a.components || []).join(', ')], ['Designer', a.author]].filter(m => m[1]);

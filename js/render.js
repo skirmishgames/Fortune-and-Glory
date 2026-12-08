@@ -205,7 +205,8 @@
       if (tk.br) { words.push({ br: true }); return; }
       if (tk.icon) { words.push({ icon: tk.icon, w: size * 0.95, glue: false }); return; }
       const parts = tk.t.split(/(\s+)/);
-      parts.forEach(p => { if (p === '') return; if (/^\s+$/.test(p)) words.push({ space: true }); else words.push({ t: p, b: tk.b || o.bold, i: tk.i || o.italic, color: tk.color }); });
+      const col = tk.color && o.tagDark ? (Object.values(FG.SKILLS).find(k => k.color === tk.color) || {}).dark || tk.color : tk.color;
+      parts.forEach(p => { if (p === '') return; if (/^\s+$/.test(p)) words.push({ space: true }); else words.push({ t: p, b: tk.b || o.bold, i: tk.i || o.italic, color: col }); });
     });
     const lines = []; let cur = { words: [], w: 0 }; let pendingSpace = false;
     const spaceW = (() => { ctx.font = fontOf(fam, size, false, o.italic); return ctx.measureText(' ').width; })();
