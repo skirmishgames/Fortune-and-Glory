@@ -10,7 +10,7 @@
     --id slug            choose the folder name
     --dry                check only, write nothing
     --designer-url URL   link on the designer's name (e.g. their BGG profile)
-    --support-url URL    "Support the designer" link (e.g. Buy Me a Coffee)
+    --support-url URL    "Buy <name> some coffee" link (e.g. Buy Me a Coffee)
     --source-url URL     where the original release lives (e.g. the BGG file page)
     --art-credit "text"  who the pictures come from
 
