@@ -288,7 +288,7 @@
     ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(im, sx - w / 2, sy - h / 2, w, h); ctx.restore();
   };
   const footer = (ctx, c, opt = {}) => {
-    setLine(ctx, c, opt.tx || 375, opt.ty || 1031, opt.tw || 430, 21);
+    setLine(ctx, c, opt.tx || 375, opt.ty || 1031, opt.tw || 430, 21, opt.setOpt);
     const sx = opt.sx || 662, sy = opt.sy || 960;
     if (opt.icon !== false) { ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fillStyle = '#fbf6ea'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1e140a'; ctx.stroke(); markIcon(ctx, c, sx, sy, 19, 13); }
   };
@@ -343,9 +343,10 @@
     smallCaps(ctx, s.name, 377, 87, 330, 44, { color: '#fffdf2', stroke: '#140c04', strokeW: 7 });
     keywords(ctx, s.keywords || (back ? 'Cliffhanger' : 'Danger'), 375, 604, 470, 31, '#120c06');
     DISC_FONT = 'sans';
-    blocks(ctx, [s.glory ? { kind: 'glory', value: s.glory } : { kind: 'gap', h: 62 }, s.flavour ? { kind: 'text', text: s.flavour, italic: true, sans: true, size: 27, align: 'left', lh: 1.12 } : null, { kind: 'gap', h: 26 }, ...testsOf(s, 'left'), s.text ? { kind: 'text', text: s.text, sans: true, size: 28, align: 'left' } : null], { x: 92, y: 662, w: 566, h: 318 }, 'top');
+    blocks(ctx, [s.glory ? { kind: 'glory', value: s.glory } : { kind: 'gap', h: 62 }, s.flavour ? { kind: 'text', text: s.flavour, italic: true, sans: true, size: 27, align: 'left', lh: 1.12 } : null, { kind: 'gap', h: 26 }, ...testsOf(s, 'left'), s.text ? { kind: 'text', text: s.text, sans: true, size: 28, align: 'left' } : null], { x: 92, y: 662, w: 566, h: 290 }, 'top');
     DISC_FONT = null;
-    footer(ctx, c, { icon: false, y: 1007 });
+    /* the frame has no dark foot, so the set name sits on the parchment in ink, with the symbol at the lower right */
+    footer(ctx, c, { tx: 340, ty: 961, tw: 400, sx: 650, sy: 951, setOpt: { color: 'rgba(52,36,14,.82)' } });
   };
   const eventLike = (deck) => (ctx, c) => {
     const box = standard(ctx, c, deck, { keywords: c.keywords || FG.DECKS[deck].label, tint: deck === 'villainEvent' ? '#b0573f' : '#a9a28e' });
