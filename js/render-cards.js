@@ -19,9 +19,11 @@
     'icon-weapon', 'icon-temple', 'icon-myth', 'icon-fate', 'icon-magik', 'icon-death',
     'vo-rules', 'vo-plain', 'vo-back', 'vo-zeppelin', 'vo-divider', 'vo-bar', 'vo-bar2', 'vo-trident-l', 'vo-trident-r', 'vo-search'];
   const A = R.asset = {};
+  /* frame images carry the same ?v= stamp as this script, so a changed frame is never served from an old cache */
+  const VER = ((typeof document !== 'undefined' && document.currentScript && /[?&]v=([a-z0-9]+)/.exec(document.currentScript.src || '')) || [])[1];
   let assetsP = null;
   R.assetsReady = () => assetsP || (assetsP = Promise.all(NAMES.map(n => new Promise(res => {
-    const im = new Image(); im.onload = () => { A[n] = im; res(); }; im.onerror = () => res(); im.src = (window.FG_ASSET_BASE || '') + `assets/frames/${n}.webp`;
+    const im = new Image(); im.onload = () => { A[n] = im; res(); }; im.onerror = () => res(); im.src = (window.FG_ASSET_BASE || '') + `assets/frames/${n}.webp` + (VER ? '?v=' + VER : '');
   }))));
   const fontsReady0 = R.fontsReady;
   R.fontsReady = async () => {
