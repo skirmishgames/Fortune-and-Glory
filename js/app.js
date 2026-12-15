@@ -989,7 +989,9 @@
       h('p', { html: 'The <a href="#/players">Players guide</a> is a community document by an unknown author, shared here as a slightly corrected web version, with the original PDF available to download.' }),
       h('h2', {}, 'Contact'),
       h('p', { html: `Made by <a href="https://boardgamegeek.com/profile/slyfoxbgg">Ivan</a>. Questions, ideas, bugs and submissions: <a href="mailto:${CONTACT}">${CONTACT}</a>.` }),
-      h('p', { html: 'More tools for skirmish and adventure games at <a href="https://skirmishgames.app">skirmishgames.app</a>.' })));
+      h('p', { html: 'More tools for skirmish and adventure games at <a href="https://skirmishgames.app">skirmishgames.app</a>.' }),
+      h('p', {}, 'This workshop is free. If it saved you time at the table, you can help cover the hosting and the hours behind it.'),
+      h('p', { style: 'margin:10px 0 0' }, h('a', { class: 'btn small', href: 'https://buymeacoffee.com/skirmishgames', target: '_blank', rel: 'noopener' }, 'Buy me a coffee'))));
   };
 
   /* ---------- router ---------- */
