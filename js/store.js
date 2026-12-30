@@ -29,7 +29,15 @@
   S.FORMAT = 'fang-workshop';
   S.pack = (o) => Object.assign({ format: S.FORMAT, version: 1, exported: new Date().toISOString() }, o);
 
-  S.backup = async () => S.pack({ kind: 'backup', cards: await S.all('cards'), adventures: await S.all('adventures') });
+  S.backup = async () => S.pack({ kind: 'backup', cards: await S.all('cards'), adventures: await S.all('adventures'), backs: (await S.setting('backs')) || {} });
+
+  /* Uploaded deck backs travel in backups. Only decks with no back of their own on this device take one. */
+  S.restoreBacks = async (o) => {
+    const mine = (await S.setting('backs')) || {}; const added = {};
+    if (o && o.kind === 'backup' && o.backs) for (const [deck, src] of Object.entries(o.backs)) if (!mine[deck] && FG.DECKS[deck] && /^data:image\//.test(src)) added[deck] = src;
+    if (Object.keys(added).length) await S.setting('backs', Object.assign(mine, added));
+    return added;
+  };
 
   /* A submission or share package: one adventure plus the cards it uses, or a set of cards. */
   S.packageFor = async ({ adventureId, cardIds, title, author }) => {

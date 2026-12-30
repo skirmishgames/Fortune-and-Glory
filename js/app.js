@@ -22,13 +22,13 @@
   const toastEl = document.getElementById('toast'); let toastT;
   const toast = (msg) => { toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
   const modal = document.getElementById('modal');
-  let modalDone = null;
+  let modalDone = null, opener = null;
   const openModal = (content, big, done) => {
-    modalDone = done || null;
+    modalDone = done || null; if (modal.hidden) opener = document.activeElement;
     const b = modal.querySelector('.modal-body'); b.innerHTML = ''; b.appendChild(content);
-    modal.querySelector('.modal-box').classList.toggle('big', !!big); modal.hidden = false;
+    modal.querySelector('.modal-box').classList.toggle('big', !!big); modal.hidden = false; modal.querySelector('.modal-x').focus();
   };
-  const closeModal = () => { modal.hidden = true; modal.querySelector('.modal-body').innerHTML = ''; const d = modalDone; modalDone = null; if (d) d(); };
+  const closeModal = () => { modal.hidden = true; modal.querySelector('.modal-body').innerHTML = ''; const d = modalDone; modalDone = null; if (opener && opener.isConnected) opener.focus(); if (d) d(); };
   modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('.modal-x')) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -39,8 +39,14 @@
   /* ---------- data ---------- */
   A.load = async () => { A.cards = await S.all('cards'); A.adventures = await S.all('adventures'); };
   A.card = (id) => A.cards.find(c => c.id === id);
-  A.saveCard = async (c) => { await S.put('cards', c); const i = A.cards.findIndex(x => x.id === c.id); if (i < 0) A.cards.push(c); else A.cards[i] = c; };
-  A.saveAdv = async (a) => { await S.put('adventures', a); const i = A.adventures.findIndex(x => x.id === a.id); if (i < 0) A.adventures.push(a); else A.adventures[i] = a; };
+  /* Work lives only in this browser: ask it to keep the storage, and remember whether a backup is due. */
+  let askedToKeep = false;
+  const noteEdit = () => {
+    if (!askedToKeep && navigator.storage && navigator.storage.persist) { askedToKeep = true; navigator.storage.persist().catch(() => {}); }
+    A.lastEdit = Date.now(); S.setting('lastEdit', A.lastEdit);
+  };
+  A.saveCard = async (c) => { noteEdit(); await S.put('cards', c); const i = A.cards.findIndex(x => x.id === c.id); if (i < 0) A.cards.push(c); else A.cards[i] = c; };
+  A.saveAdv = async (a) => { noteEdit(); await S.put('adventures', a); const i = A.adventures.findIndex(x => x.id === a.id); if (i < 0) A.adventures.push(a); else A.adventures[i] = a; };
 
   /* import, asking first when it would change something already in the workshop. Resolves null on cancel. */
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -66,6 +72,10 @@
     if (choice === 'replace') { for (const t of k.twins) await S.removeAdventure(t.id); r = await S.importData(o); }
     else r = await S.importKeepingMine(o);
     thumbs.clear(); await A.load(); return r;
+  };
+  const restoreBacks = async (o) => {
+    const added = await S.restoreBacks(o); Object.assign(R.customBacks, added);
+    await Promise.all(Object.values(added).map(R.loadImage)); if (Object.keys(added).length) thumbs.clear();
   };
 
   /* thumbnails */
@@ -112,6 +122,13 @@
     const row = h('div', { class: 'row', style: 'align-items:flex-start' }); wrap.appendChild(row);
     for (const s of sides) { const im = h('img', { alt: '', style: `width:${c.type === 'hero' ? '100%' : '300px'};max-width:100%;border-radius:10px` }); row.appendChild(im); im.src = await thumb(c, s, 200); }
     openModal(wrap, true);
+  };
+
+  /* makes a clickable card picture work from the keyboard too */
+  const pressable = (el, label) => {
+    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Enlarge ' + (label || 'card'));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    return el;
   };
 
   /* ---------- form controls ---------- */
@@ -312,6 +329,7 @@
         tile('#/faq', 'crystal-ball', 'FAQ', `${nFaq} answers on tests, fights, villains, the Vile organizations and the workshop. Searchable.`)),
       h('section', { class: 'panel parch' }, h('h2', {}, 'Your workshop'),
         h('p', {}, `You have ${A.cards.length} card design${A.cards.length === 1 ? '' : 's'} and ${A.adventures.length} adventure${A.adventures.length === 1 ? '' : 's'}. Everything is saved in this browser on this device. Download a backup now and then, and use it to move your work to another device.`),
+        h('p', { class: 'small muted' }, A.lastBackup ? `Last backup: ${new Date(A.lastBackup).toLocaleDateString('en-CA')}.` : 'No backup downloaded yet.'),
         h('div', { class: 'row' }, h('button', { class: 'btn alt', type: 'button', onclick: doBackup }, 'Download backup'), h('button', { class: 'btn alt', type: 'button', onclick: doImport }, 'Restore or import a file'))),
       h('section', { class: 'panel' }, h('h2', {}, 'Share your work'),
         h('p', {}, 'Made something you are proud of? Send it in and it can be published in the Fan-made section with your name on it.'),
@@ -319,21 +337,26 @@
   };
   const tile = (href, icon, title, text) => h('a', { class: 'tile', href, html: `${svgIcon(icon)}<h3>${esc(title)}</h3><p>${esc(text)}</p>` });
 
-  const doBackup = async () => { S.download(await S.backup(), `fortune-and-glory-workshop-backup-${new Date().toISOString().slice(0, 10)}.json`); toast('Backup downloaded'); };
+  const doBackup = async () => { S.download(await S.backup(), `fortune-and-glory-workshop-backup-${new Date().toISOString().slice(0, 10)}.json`); A.lastBackup = Date.now(); await S.setting('lastBackup', A.lastBackup); toast('Backup downloaded'); document.querySelectorAll('.backup-due').forEach(e => e.remove()); };
   const doImport = async () => {
     const f = await pickFile('.json,application/json'); if (!f) return;
-    try { const o = await readJSON(f); const r = await askImport(o); if (!r) return; toast(r.nothingNew ? 'Already in your workshop' : `Imported ${count(r.cards, 'card')} and ${count(r.adventures, 'adventure')}`); route(); }
+    try { const o = await readJSON(f); const r = await askImport(o); if (!r) return; await restoreBacks(o); noteEdit(); toast(r.nothingNew ? 'Already in your workshop' : `Imported ${count(r.cards, 'card')} and ${count(r.adventures, 'adventure')}`); route(); }
     catch (e) { toast(e.message); }
   };
+
+  const backupDue = () => A.lastEdit && A.lastEdit > (A.lastBackup || 0) && Date.now() - (A.lastBackup || 0) > 7 * 864e5;
+  const backupNote = () => !backupDue() ? null : h('div', { class: 'panel row backup-due' },
+    h('span', { class: 'grow' }, A.lastBackup ? 'You have changes made since your last backup.' : 'Your work is saved in this browser only, and you have not downloaded a backup yet.'),
+    h('button', { class: 'btn small', type: 'button', onclick: doBackup }, 'Download backup'));
 
   /* card library */
   const filt = { type: '', set: '', q: '' }; const selected = new Set();
   V.cards = () => {
     tab('cards');
     const sets = [...new Set(A.cards.map(c => c.set).filter(Boolean))].sort();
-    const typeSel = h('select', {}, h('option', { value: '' }, 'All card types'), ...FG.TYPE_ORDER.map(t => h('option', { value: t, selected: filt.type === t }, FG.TYPES[t].label)));
-    const setSel = h('select', {}, h('option', { value: '' }, 'All sets'), ...sets.map(s => h('option', { value: s, selected: filt.set === s }, s)));
-    const q = h('input', { type: 'search', placeholder: 'Search titles', value: filt.q });
+    const typeSel = h('select', { 'aria-label': 'Card type' }, h('option', { value: '' }, 'All card types'), ...FG.TYPE_ORDER.map(t => h('option', { value: t, selected: filt.type === t }, FG.TYPES[t].label)));
+    const setSel = h('select', { 'aria-label': 'Card set' }, h('option', { value: '' }, 'All sets'), ...sets.map(s => h('option', { value: s, selected: filt.set === s }, s)));
+    const q = h('input', { type: 'search', placeholder: 'Search titles', 'aria-label': 'Search titles', value: filt.q });
     const grid = h('div', { class: 'card-grid' });
     const selInfo = h('span', { class: 'small muted' });
     const shown = () => A.cards.filter(c => (!filt.type || c.type === filt.type) && (!filt.set || c.set === filt.set) && (!filt.q || (c.name || '').toLowerCase().includes(filt.q.toLowerCase())))
@@ -347,7 +370,7 @@
         cb.onclick = (e) => { e.stopPropagation(); if (cb.checked) selected.add(c.id); else selected.delete(c.id); upSel(); };
         const t = h('div', { class: 'ctile', onclick: () => go('#/card/' + c.id) }, h('label', { class: 'sel', onclick: (e) => e.stopPropagation() }, cb),
           h('div', { class: 'img', style: FG.TYPES[c.type].size === 'poker' ? '' : `aspect-ratio:${FG.SIZES[FG.TYPES[c.type].size].w}/${FG.SIZES[FG.TYPES[c.type].size].h}` }, img),
-          h('div', { class: 'nm' }, c.name || 'Untitled'), h('div', { class: 'tp' }, FG.TYPES[c.type].label + (c.set ? ' · ' + c.set : '')));
+          h('a', { class: 'nm', href: '#/card/' + c.id, onclick: (e) => e.stopPropagation() }, c.name || 'Untitled'), h('div', { class: 'tp' }, FG.TYPES[c.type].label + (c.set ? ' · ' + c.set : '')));
         grid.appendChild(t); lazyThumb(c, img);
       });
       upSel();
@@ -356,6 +379,7 @@
     const chosen = () => { const ids = selected.size ? [...selected] : shown().map(c => c.id); return A.cards.filter(c => ids.includes(c.id)); };
     view.append(
       h('div', { class: 'crumbs' }, h('h1', {}, 'Cards'), h('span', { class: 'grow' }), h('a', { class: 'btn', href: '#/cards/new' }, '+ New card')),
+      backupNote() || '',
       h('div', { class: 'toolbar' }, typeSel, setSel, q),
       h('div', { class: 'toolbar' },
         h('button', { class: 'btn alt small', type: 'button', onclick: () => { shown().forEach(c => selected.add(c.id)); draw(); } }, 'Select all shown'),
@@ -445,7 +469,7 @@
     A.adventures.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).forEach(a => grid.appendChild(advTile(a, [
       h('a', { class: 'btn small', href: '#/adventure/' + a.id }, 'Edit'), h('a', { class: 'btn alt small', href: '#/read/' + a.id }, 'Read')])));
     view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Adventures'), h('span', { class: 'grow' }), h('button', { class: 'btn alt', type: 'button', onclick: doImport }, 'Import'), h('a', { class: 'btn', href: '#/adventures/new' }, '+ New adventure')),
-      h('p', {}, 'An adventure is a scenario for Fortune and Glory: a story, setup, special rules, tables and new cards, printed as a booklet.'), grid);
+      h('p', {}, 'An adventure is a scenario for Fortune and Glory: a story, setup, special rules, tables and new cards, printed as a booklet.'), backupNote() || '', grid);
   };
   const advTile = (a, buttons) => {
     const cov = h('div', { class: 'cov', html: a.cover && a.cover.src ? '' : svgIcon(a.coverIcon || 'treasure-map') });
@@ -516,7 +540,7 @@
       const mine = A.cards.filter(c => a.cardIds.includes(c.id)); const others = A.cards.filter(c => !a.cardIds.includes(c.id));
       const g = h('div', { class: 'card-grid' });
       mine.forEach(c => { const img = h('img', { alt: '' }); lazyThumb(c, img);
-        g.appendChild(h('div', { class: 'ctile', onclick: () => go(`#/card/${c.id}?back=${a.id}`) }, h('div', { class: 'img' }, img), h('div', { class: 'nm' }, c.name), h('div', { class: 'tp' }, FG.TYPES[c.type].label),
+        g.appendChild(h('div', { class: 'ctile', onclick: () => go(`#/card/${c.id}?back=${a.id}`) }, h('div', { class: 'img' }, img), h('a', { class: 'nm', href: `#/card/${c.id}?back=${a.id}`, onclick: (e) => e.stopPropagation() }, c.name || 'Untitled'), h('div', { class: 'tp' }, FG.TYPES[c.type].label),
           h('button', { type: 'button', class: 'btn ghost small', onclick: (e) => { e.stopPropagation(); a.cardIds = a.cardIds.filter(x => x !== c.id); save(); drawCards(); } }, 'Remove from adventure'))); });
       if (!mine.length) g.appendChild(h('p', { class: 'muted', style: 'grid-column:1/-1' }, 'No cards yet. New cards made here are tagged with this adventure as their set.'));
       const addSel = h('select', {}, h('option', { value: '' }, 'Add an existing card...'), ...others.map(c => h('option', { value: c.id }, `${c.name} (${FG.TYPES[c.type].label}${c.set ? ', ' + c.set : ''})`)));
@@ -582,7 +606,7 @@
     wrap.appendChild(playtestPanel(a));
     if (cards.length) {
       const g = h('div', { class: 'gallery' });
-      cards.forEach(c => { const im = h('img', { alt: c.name, title: c.name, onclick: () => zoomCard(c) }); g.appendChild(im); thumb(c, 'front', 110).then(u => { im.src = u; }); });
+      cards.forEach(c => { const im = h('img', { alt: c.name, title: c.name, onclick: () => zoomCard(c) }); g.appendChild(pressable(im, c.name)); thumb(c, 'front', 110).then(u => { im.src = u; }); });
       wrap.appendChild(h('div', { class: 'panel' }, h('h2', {}, 'New cards'), h('p', { class: 'hint' }, 'Tap a card to see both sides.'), g));
     }
     if (actions) wrap.appendChild(h('div', { class: 'panel row' }, ...actions));
@@ -613,8 +637,8 @@
   V.community = async () => {
     tab('community');
     const list = h('div', { class: 'com-list' }, h('p', { class: 'muted' }, 'Loading...'));
-    const kind = h('select', {}, h('option', { value: '' }, 'Everything'), h('option', { value: 'adventure' }, 'Adventures'), h('option', { value: 'cards' }, 'Card sets'));
-    const play = h('select', {}, h('option', { value: '' }, 'Played or not'), h('option', { value: 'yes' }, 'Playtested'), h('option', { value: 'no' }, 'Needs playtest'));
+    const kind = h('select', { 'aria-label': 'Kind of entry' }, h('option', { value: '' }, 'Everything'), h('option', { value: 'adventure' }, 'Adventures'), h('option', { value: 'cards' }, 'Card sets'));
+    const play = h('select', { 'aria-label': 'Playtest status' }, h('option', { value: '' }, 'Played or not'), h('option', { value: 'yes' }, 'Playtested'), h('option', { value: 'no' }, 'Needs playtest'));
     view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Fan-made adventures and cards'), h('span', { class: 'grow' }), h('a', { class: 'btn', href: '#/submit' }, 'Submit yours')),
       h('p', {}, 'Made by fans, credited to their designers, free to play. Read anything here, print it, or add it to your workshop to change it.'),
       h('div', { class: 'toolbar' }, kind, play), list);
@@ -645,7 +669,7 @@
     status.remove(); await R.fontsReady();
     if (me !== routeNo) return;
     const cards = o.cards || [];
-    const add = h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await askImport(o, { twins: true }); if (!r) return; toast(r.nothingNew ? 'Already in your workshop' : `Added ${r.adventures ? 'the adventure and ' : ''}${count(r.cards, 'card')} to your workshop`); } }, 'Add to my workshop');
+    const add = h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await askImport(o, { twins: true }); if (!r) return; if (!r.nothingNew) noteEdit(); toast(r.nothingNew ? 'Already in your workshop' : `Added ${r.adventures ? 'the adventure and ' : ''}${count(r.cards, 'card')} to your workshop`); } }, 'Add to my workshop');
     const actions = [add, o.adventure ? h('button', { class: 'btn alt', type: 'button', onclick: () => printBooklet(o.adventure, cards) }, 'Booklet PDF') : null,
       cards.length ? h('button', { class: 'btn alt', type: 'button', onclick: () => printCards(cards, e.title) }, 'Cards PDF') : null,
       o.adventure ? null : h('a', { class: 'btn ghost', href: feedbackHref(e.title, e.version, e.focus, e.author) }, 'Send playtest feedback')];
@@ -656,7 +680,7 @@
       e.supportUrl ? h('p', { style: 'margin:10px 0 0' }, h('a', { class: 'btn small', href: e.supportUrl, target: '_blank', rel: 'noopener' }, `Buy ${(e.author || 'the designer').split(' (')[0]} some coffee`)) : null);
     if (o.adventure) view.append(credit, readerView(o.adventure, cards, actions));
     else {
-      const g = h('div', { class: 'gallery' }); cards.forEach(c => { const im = h('img', { alt: c.name, onclick: () => zoomCard(c) }); g.appendChild(im); thumb(c, 'front', 110).then(u => { im.src = u; }); });
+      const g = h('div', { class: 'gallery' }); cards.forEach(c => { const im = h('img', { alt: c.name, onclick: () => zoomCard(c) }); g.appendChild(pressable(im, c.name)); thumb(c, 'front', 110).then(u => { im.src = u; }); });
       view.append(credit, h('div', { class: 'panel' }, h('h1', {}, e.title), e.summary ? h('p', {}, e.summary) : null, g), h('div', { class: 'panel row' }, ...actions));
     }
   };
@@ -1076,6 +1100,7 @@
     try {
       await A.load();
       const p = await S.setting('paper'); if (p) A.paper = p;
+      A.lastEdit = await S.setting('lastEdit'); A.lastBackup = await S.setting('lastBackup');
       const bk = await S.setting('backs'); if (bk) { R.customBacks = bk; await Promise.all(Object.values(bk).map(R.loadImage)); }
       if (!(await S.setting('seeded')) && !A.cards.length && !A.adventures.length) {
         try {
