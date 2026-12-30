@@ -18,16 +18,23 @@
     'parch-pale', 'plank', 'coin', 'crate', 'hero-bg', 'world', 'divider', 'artifact-frame', 'adventure-frame', 'adv-rules', 'icon-relic', 'icon-armor',
     'icon-weapon', 'icon-temple', 'icon-myth', 'icon-fate', 'icon-magik', 'icon-death',
     'vo-rules', 'vo-plain', 'vo-back', 'vo-zeppelin', 'vo-divider', 'vo-bar', 'vo-bar2', 'vo-trident-l', 'vo-trident-r', 'vo-search'];
-  const A = R.asset = {};
+  /* Frames are fetched only when a card needs them. Reading a frame that is not loaded yet notes it in `wanted`,
+     and R.loadCard does a dry run of the card to collect them, so there is no list per card type to keep up to date. */
+  const loaded = {}, wanted = new Set(), pending = new Map();
+  const A = R.asset = new Proxy(loaded, { get: (t, n) => { if (!(n in t) && NAMES.includes(n)) wanted.add(n); return t[n]; } });
   /* frame images carry the same ?v= stamp as this script, so a changed frame is never served from an old cache */
   const VER = ((typeof document !== 'undefined' && document.currentScript && /[?&]v=([a-z0-9]+)/.exec(document.currentScript.src || '')) || [])[1];
-  let assetsP = null;
-  R.assetsReady = () => assetsP || (assetsP = Promise.all(NAMES.map(n => new Promise(res => {
-    const im = new Image(); im.onload = () => { A[n] = im; res(); }; im.onerror = () => res(); im.src = (window.FG_ASSET_BASE || '') + `assets/frames/${n}.webp` + (VER ? '?v=' + VER : '');
-  }))));
+  const loadFrame = (n) => {
+    if (!pending.has(n)) pending.set(n, new Promise(res => {
+      const im = new Image(); im.onload = () => { loaded[n] = im; res(); };
+      im.onerror = () => { pending.delete(n); res(); }; // try again next time the card is drawn
+      im.src = (window.FG_ASSET_BASE || '') + `assets/frames/${n}.webp` + (VER ? '?v=' + VER : '');
+    }));
+    return pending.get(n);
+  };
   const fontsReady0 = R.fontsReady;
   R.fontsReady = async () => {
-    await Promise.all([fontsReady0(), R.assetsReady(), document.fonts.load('400 10px "Sorts Mill Goudy"'), document.fonts.load('italic 400 10px "Sorts Mill Goudy"'), document.fonts.load('400 10px Bangers'), document.fonts.load('400 10px "FnG Serif"', 'Aa0123456789'), document.fonts.load('italic 400 10px "FnG Serif"', 'Aa0123456789'), document.fonts.load('italic 600 10px "Source Sans 3"'), document.fonts.load('700 10px "Source Sans 3"')].map(p => p.catch(() => {})));
+    await Promise.all([fontsReady0(), document.fonts.load('400 10px "Sorts Mill Goudy"'), document.fonts.load('italic 400 10px "Sorts Mill Goudy"'), document.fonts.load('400 10px Bangers'), document.fonts.load('400 10px "FnG Serif"', 'Aa0123456789'), document.fonts.load('italic 400 10px "FnG Serif"', 'Aa0123456789'), document.fonts.load('italic 600 10px "Source Sans 3"'), document.fonts.load('700 10px "Source Sans 3"')].map(p => p.catch(() => {})));
   };
   const img = (ctx, n, x, y, w, h) => { const im = A[n]; if (im) ctx.drawImage(im, x, y, w == null ? im.naturalWidth : w, h == null ? im.naturalHeight : h); };
 
@@ -785,5 +792,15 @@
   };
   R.hasBack = (card) => true;
   const loadCard0 = R.loadCard;
-  R.loadCard = async (card) => { await loadCard0(card); const t = FG.TYPES[card.type]; const b = card.backImg || R.customBacks[t.deck]; if (b) await R.loadImage(b); };
+  R.loadCard = async (card) => {
+    await R.fontsReady(); await loadCard0(card);
+    const t = FG.TYPES[card.type]; const b = card.backImg || R.customBacks[t.deck]; if (b) await R.loadImage(b);
+    const probe = document.createElement('canvas');
+    for (let pass = 0; pass < 4; pass++) { // a frame can be what decides whether the next one is read
+      wanted.clear();
+      for (const side of R.sides(card).concat('deckback')) { try { R.canvas(card, side, 10, probe); } catch (e) { /* a missing frame; drawn again below */ } }
+      const need = [...wanted]; if (!need.length) return;
+      await Promise.all(need.map(loadFrame));
+    }
+  };
 })();

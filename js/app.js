@@ -723,6 +723,9 @@
     [dice, target, need].forEach(s => s.onchange = calc); deadly.onchange = calc;
     const sec = (id, title, ...body) => h('section', { class: 'panel', id }, h('h2', {}, title), ...body);
     const P = (t) => h('p', { html: B.md(t) });
+    const samples = ['danger', 'artifact', 'adventure', 'event', 'villain', 'enemy'];
+    for (const t of samples) await R.loadCard(FG.newCard(t));
+    if (me !== routeNo) return;
     const anat = (type, side, text) => { const c = FG.newCard(type); const cv = R.canvas(c, side || 'front', 110); return h('div', { class: 'anat' + (FG.TYPES[type].size !== 'poker' ? ' w' : '') }, cv, h('div', {}, h('h3', {}, FG.TYPES[type].label + (side === 'back' ? ' (cliffhanger side)' : '')), ...text.map(P))); };
     view.append(h('div', { class: 'crumbs' }, h('h1', {}, 'Design guide')),
       h('nav', { class: 'guide-nav' }, ...[['g-start', 'Getting started'], ['g-cards', 'Card types'], ['g-tests', 'Tests and odds'], ['g-adv', 'Writing adventures'], ['g-print', 'Printing'], ['g-art', 'Pictures']].map(([i, t]) => h('a', { class: 'btn alt small', href: '#/guide', onclick: (e) => { e.preventDefault(); document.getElementById(i).scrollIntoView({ behavior: 'smooth' }); } }, t))),
