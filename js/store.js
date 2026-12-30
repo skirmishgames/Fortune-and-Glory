@@ -60,6 +60,53 @@
     return { cards: cards.length, adventures: adventures.length };
   };
 
+  /* What an import would clash with. A clash is the same id with different content, or (twins) an adventure
+     with the same title and designer under another id. */
+  const stable = (v) => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+    : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => k !== 'updated' && v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
+    : JSON.stringify(v === undefined ? null : v);
+  const same = (x, y) => stable(x) === stable(y);
+  const nameKey = (a) => String(a.title || '').trim().toLowerCase() + '|' + String(a.author || '').trim().toLowerCase();
+
+  S.clashes = async (o, { twins = false } = {}) => {
+    const { cards, adventures } = S.validate(o);
+    const haveC = new Map((await S.all('cards')).map(c => [c.id, c]));
+    const haveA = new Map((await S.all('adventures')).map(a => [a.id, a]));
+    const changed = (list, have) => list.filter(x => have.has(x.id) && !same(x, have.get(x.id))).length;
+    const fresh = cards.filter(c => !haveC.has(c.id)).length + adventures.filter(a => !haveA.has(a.id)).length;
+    const twinList = !twins ? [] : [...haveA.values()].filter(x => adventures.some(a => !haveA.has(a.id) && String(a.author || '').trim() && nameKey(a) === nameKey(x)));
+    return { cards: changed(cards, haveC), adventures: changed(adventures, haveA), twins: twinList, fresh };
+  };
+
+  /* Keep both: identical items are left alone and anything that differs comes in as a copy under a new id. */
+  S.importKeepingMine = async (o) => {
+    const { cards, adventures } = S.validate(o);
+    const haveC = new Map((await S.all('cards')).map(c => [c.id, c]));
+    const advs = await S.all('adventures'); const haveA = new Map(advs.map(a => [a.id, a])); const names = new Set(advs.map(nameKey));
+    const map = {}; let nc = 0, na = 0;
+    for (const c of cards) {
+      const mine = haveC.get(c.id); if (mine && same(c, mine)) continue;
+      const n = FG.clone(c); if (mine) map[c.id] = n.id = FG.uid();
+      await S.put('cards', n); nc++;
+    }
+    for (const a of adventures) {
+      const n = FG.clone(a); if (n.cardIds) n.cardIds = n.cardIds.map(id => map[id] || id);
+      const mine = haveA.get(a.id); if (mine && same(n, mine)) continue;
+      if (mine) n.id = FG.uid();
+      if (mine || names.has(nameKey(n))) n.title += ' (copy)';
+      await S.put('adventures', n); na++;
+    }
+    return { cards: nc, adventures: na };
+  };
+
+  /* Removes an adventure and the cards no other adventure uses. Only for "replace my copy". */
+  S.removeAdventure = async (id) => {
+    const advs = await S.all('adventures'); const gone = advs.find(a => a.id === id); if (!gone) return;
+    const used = new Set(advs.filter(a => a.id !== id).flatMap(a => a.cardIds || []));
+    for (const c of gone.cardIds || []) if (!used.has(c)) await S.del('cards', c);
+    await S.del('adventures', id);
+  };
+
   S.download = (obj, name) => {
     const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();

@@ -6,7 +6,7 @@ Live at [fang.skirmishgames.app](https://fang.skirmishgames.app).
 
 ## What it does
 
-- **Card maker** for 14 card types: danger and cliffhanger (two-sided), artifact, adventure, event, villain event, city, enemy, villain, gear, ally, common item, personal mission, location and full hero sheets. Cards use the look of the official cards so they shuffle in with your own decks.
+- **Card maker** for 22 card types: danger and cliffhanger (two-sided), artifact, adventure, event, villain event, city, enemy, villain, gear, ally, common item, personal mission, location, full hero sheets, enemy reference, Vile Organization cards (organization, tactics, outpost, charts and vehicle sheet), tokens and standees. Cards use the look of the official cards so they shuffle in with your own decks.
 - **Your own pictures** on every card, with zoom and framing, plus custom back pictures per card or per deck.
 - **Adventure builder**: story, setup steps, special rules, dice tables, victory and defeat, and the new cards it uses. Reads well on a phone and prints as a booklet.
 - **Print-ready PDFs** at actual size, Letter or A4, with shared-edge crop marks and mirrored backs for double-sided printing.
@@ -49,6 +49,6 @@ The smoke test needs Playwright.
 
 Fortune and Glory: The Cliffhanger Game was designed by Jason C. Hill and published by Flying Frog Productions. This is an unofficial fan project, not affiliated with or endorsed by Flying Frog Productions. Card frames, backs and symbols come from the official cards and fan templates and remain the property of Flying Frog Productions; they will be removed on request.
 
-Icons from [game-icons.net](https://game-icons.net) (CC BY 3.0), see `assets/icons/CREDITS.md`. Fonts under the SIL Open Font License: Alfa Slab One, Bangers, Cinzel, Crimson Pro, IM Fell English, Oswald, Rye, Sorts Mill Goudy. PDFs by jsPDF (MIT).
+Icons from [game-icons.net](https://game-icons.net) (CC BY 3.0), see `assets/icons/CREDITS.md`. Fonts under the SIL Open Font License: Alfa Slab One, Bangers, Cinzel, Crimson Pro, Goudy Bookletter 1911, IM Fell English, Oswald, Rye, Sorts Mill Goudy, Source Sans 3. PDFs by jsPDF (MIT).
 
 Made by [Ivan](https://boardgamegeek.com/profile/slyfoxbgg). Contact: skirmishgames.app@gmail.com

@@ -22,11 +22,13 @@
   const toastEl = document.getElementById('toast'); let toastT;
   const toast = (msg) => { toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
   const modal = document.getElementById('modal');
-  const openModal = (content, big) => {
+  let modalDone = null;
+  const openModal = (content, big, done) => {
+    modalDone = done || null;
     const b = modal.querySelector('.modal-body'); b.innerHTML = ''; b.appendChild(content);
     modal.querySelector('.modal-box').classList.toggle('big', !!big); modal.hidden = false;
   };
-  const closeModal = () => { modal.hidden = true; modal.querySelector('.modal-body').innerHTML = ''; };
+  const closeModal = () => { modal.hidden = true; modal.querySelector('.modal-body').innerHTML = ''; const d = modalDone; modalDone = null; if (d) d(); };
   modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('.modal-x')) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -39,6 +41,32 @@
   A.card = (id) => A.cards.find(c => c.id === id);
   A.saveCard = async (c) => { await S.put('cards', c); const i = A.cards.findIndex(x => x.id === c.id); if (i < 0) A.cards.push(c); else A.cards[i] = c; };
   A.saveAdv = async (a) => { await S.put('adventures', a); const i = A.adventures.findIndex(x => x.id === a.id); if (i < 0) A.adventures.push(a); else A.adventures[i] = a; };
+
+  /* import, asking first when it would change something already in the workshop. Resolves null on cancel. */
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const askImport = async (o, opts) => {
+    const k = await S.clashes(o, opts);
+    if (!k.cards && !k.adventures && !k.twins.length) {
+      const r = await S.importData(o); await A.load(); return Object.assign(r, { nothingNew: !k.fresh });
+    }
+    const choice = await new Promise((res) => {
+      let picked = null;
+      const pick = (v) => () => { picked = v; closeModal(); };
+      const what = [k.cards && count(k.cards, 'card'), k.adventures && count(k.adventures, 'adventure')].filter(Boolean).join(' and ');
+      openModal(h('div', {}, h('h2', {}, 'You already have some of this'),
+        what ? h('p', {}, `${what} in your workshop ${k.cards + k.adventures === 1 ? 'differs' : 'differ'} from this file, because you edited ${k.cards + k.adventures === 1 ? 'it' : 'them'} or the file is newer.`) : null,
+        k.twins.length ? h('p', {}, `You already have an adventure called "${k.twins[0].title}". Replacing removes that copy and any of its cards no other adventure uses.`) : null,
+        h('p', {}, 'Keep both adds the incoming versions as copies and leaves yours as they are.'),
+        h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: pick(null) }, 'Cancel'),
+          h('button', { class: 'btn danger', type: 'button', onclick: pick('replace') }, 'Replace mine'),
+          h('button', { class: 'btn', type: 'button', onclick: pick('both') }, 'Keep both'))), false, () => res(picked));
+    });
+    if (!choice) return null;
+    let r;
+    if (choice === 'replace') { for (const t of k.twins) await S.removeAdventure(t.id); r = await S.importData(o); }
+    else r = await S.importKeepingMine(o);
+    thumbs.clear(); await A.load(); return r;
+  };
 
   /* thumbnails */
   const thumbs = new Map();
@@ -248,9 +276,21 @@
   };
 
   /* ---------- views ---------- */
-  const tab = (name) => document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === name));
+  const tabBar = document.getElementById('tabs');
+  const tabEdges = () => {
+    tabBar.classList.toggle('more-l', tabBar.scrollLeft > 4);
+    tabBar.classList.toggle('more-r', tabBar.scrollLeft + tabBar.clientWidth < tabBar.scrollWidth - 4);
+  };
+  tabBar.addEventListener('scroll', tabEdges, { passive: true }); window.addEventListener('resize', tabEdges);
+  const tab = (name) => {
+    tabBar.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.tab === name));
+    const on = tabBar.querySelector('a.on');
+    if (on) { const r = on.getBoundingClientRect(), b = tabBar.getBoundingClientRect(); tabBar.scrollLeft += r.left - b.left - (b.width - r.width) / 2; }
+    tabEdges();
+  };
 
   const V = {};
+  let routeNo = 0; // bumped on every navigation, so a view that was still loading knows it has been left
   V.home = () => {
     tab('home');
     const nTips = FG.TIPS.reduce((n, g) => n + g.items.length, 0), nFaq = FG.FAQ.reduce((n, g) => n + g.items.length, 0);
@@ -261,7 +301,7 @@
         h('figure', { class: 'hero-art' }, h('img', { src: 'docs/game-contents.jpg', width: 1400, height: 907, alt: 'The Fortune and Glory Revised Edition box with the board, cards, heroes, villains, miniatures, coins and dice laid out on a table' }),
           h('figcaption', {}, 'Fortune and Glory: The Cliffhanger Game, Revised Edition. Photo \u00a9 Flying Frog Productions.'))),
       h('div', { class: 'tiles' },
-        tile('#/cards', 'skull-crossed-bones', 'Card maker', '14 card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.'),
+        tile('#/cards', 'skull-crossed-bones', 'Card maker', `${FG.TYPE_ORDER.length} card types, two-sided dangers, deck backs, print-ready PDFs with crop marks.`),
         tile('#/adventures', 'treasure-map', 'Adventure builder', 'Story, setup, special rules, dice tables and victory conditions, laid out as a printable booklet.'),
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
         tile('#/setup', 'scroll-unfurled', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
@@ -282,7 +322,7 @@
   const doBackup = async () => { S.download(await S.backup(), `fortune-and-glory-workshop-backup-${new Date().toISOString().slice(0, 10)}.json`); toast('Backup downloaded'); };
   const doImport = async () => {
     const f = await pickFile('.json,application/json'); if (!f) return;
-    try { const o = await readJSON(f); const r = await S.importData(o); await A.load(); toast(`Imported ${r.cards} cards and ${r.adventures} adventures`); route(); }
+    try { const o = await readJSON(f); const r = await askImport(o); if (!r) return; toast(r.nothingNew ? 'Already in your workshop' : `Imported ${count(r.cards, 'card')} and ${count(r.adventures, 'adventure')}`); route(); }
     catch (e) { toast(e.message); }
   };
 
@@ -368,7 +408,9 @@
   V.card = async (id, params) => {
     tab('cards');
     const c = A.card(id); if (!c) { view.append(h('p', {}, 'Card not found. '), h('a', { href: '#/cards' }, 'Back to cards')); return; }
+    const me = routeNo;
     await R.fontsReady(); await R.loadCard(c);
+    if (me !== routeNo) return;
     const t = FG.TYPES[c.type]; const isHero = c.type === 'hero', wide = t.size === 'wide';
     let side = 'front';
     const canvas = h('canvas'); const saved = h('span', { class: 'saved' });
@@ -586,7 +628,7 @@
         if (e.cover) icb.style.backgroundImage = `url("community/${e.cover}")`;
         list.appendChild(h('div', { class: 'com-item' }, icb, h('div', {},
           h('h3', {}, h('a', { href: '#/community/' + e.id }, e.title)),
-          h('p', { class: 'small muted', style: 'margin:0 0 6px' }, [`by ${e.author || 'unknown'}`, e.kind === 'adventure' ? 'Adventure' : 'Card set', e.cards ? `${e.cards} cards` : null, e.added].filter(Boolean).join(' · ')),
+          h('p', { class: 'small muted', style: 'margin:0 0 6px' }, [`by ${e.author || 'unknown'}`, e.kind === 'adventure' ? 'Adventure' : 'Card set', e.cards ? `${e.cards} card designs` : null, e.added].filter(Boolean).join(' · ')),
           e.summary ? h('p', { style: 'margin:0 0 6px' }, e.summary) : null,
           h('div', { class: 'row' }, e.playtested ? h('span', { class: 'badge green' }, 'Playtested') : h('span', { class: 'badge red' }, 'Needs playtest'), e.version ? h('span', { class: 'badge grey' }, 'v' + e.version) : null,
             !e.playtested && e.feedback ? h('span', { class: 'small muted' }, `${e.feedback} of ${PT_NEEDED} reports`) : null, e.example ? h('span', { class: 'badge' }, 'Example') : null, e.audio ? h('span', { class: 'badge grey' }, 'Narrated story') : null))));
@@ -598,10 +640,12 @@
   V.communityItem = async (id) => {
     tab('community');
     const status = h('p', { class: 'muted' }, 'Loading...'); view.append(h('div', { class: 'crumbs' }, h('a', { class: 'btn ghost small', href: '#/community' }, '← Fan-made')), status);
+    const me = routeNo;
     let e, o; try { const idx = await loadIndex(); e = (idx.entries || []).find(x => x.id === id); if (!e) throw new Error('Not found.'); o = await loadPack(e); } catch (err) { status.textContent = err.message; return; }
     status.remove(); await R.fontsReady();
+    if (me !== routeNo) return;
     const cards = o.cards || [];
-    const add = h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await S.importData(o); await A.load(); toast(`Added ${r.adventures ? 'the adventure and ' : ''}${r.cards} cards to your workshop`); } }, 'Add to my workshop');
+    const add = h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await askImport(o, { twins: true }); if (!r) return; toast(r.nothingNew ? 'Already in your workshop' : `Added ${r.adventures ? 'the adventure and ' : ''}${count(r.cards, 'card')} to your workshop`); } }, 'Add to my workshop');
     const actions = [add, o.adventure ? h('button', { class: 'btn alt', type: 'button', onclick: () => printBooklet(o.adventure, cards) }, 'Booklet PDF') : null,
       cards.length ? h('button', { class: 'btn alt', type: 'button', onclick: () => printCards(cards, e.title) }, 'Cards PDF') : null,
       o.adventure ? null : h('a', { class: 'btn ghost', href: feedbackHref(e.title, e.version, e.focus, e.author) }, 'Send playtest feedback')];
@@ -663,7 +707,7 @@
 
   /* guide */
   V.guide = async () => {
-    tab('guide'); await R.fontsReady();
+    tab('guide'); const me = routeNo; await R.fontsReady(); if (me !== routeNo) return;
     const dice = numSel(3, 1, 10), target = numSel(5, 2, 6, '+'), need = numSel(2, 1, 6, ' X'); const deadly = h('input', { type: 'checkbox' });
     const out = h('div', { class: 'odds-out' }); const sug = h('p', { class: 'muted' });
     const tbl = h('div', { style: 'overflow-x:auto' });
@@ -721,7 +765,7 @@
 
   /* quick reference sheets */
   V.reference = async (params) => {
-    tab('reference'); await R.fontsReady();
+    tab('reference'); const me = routeNo; await R.fontsReady(); if (me !== routeNo) return;
     const sheets = FG.ref.SHEETS; let cur = params.get('s') && sheets.find(x => x.id === params.get('s')) ? params.get('s') : sheets[0].id;
     const wrapEl = h('div', { class: 'ref-wrap' });
     const tabs = h('div', { class: 'side-tabs', role: 'tablist' });
@@ -984,18 +1028,19 @@
       h('h2', {}, 'Credits'),
       h('p', {}, 'Fortune and Glory: The Cliffhanger Game was designed by Jason C. Hill and published by Flying Frog Productions. This site is not affiliated with or endorsed by Flying Frog Productions. Card frames, backs and symbols come from the official cards and the fan community templates, used for non-commercial fan content in the same way fans have shared new cards for years. They remain the property of Flying Frog Productions, and will be removed on request.'),
       h('p', { html: 'Get the game and its expansions from the <a href="https://flyingfrogproductions.mybigcommerce.com/fortune-and-glory/" target="_blank" rel="noopener">official Flying Frog Productions store</a>.' }),
-      h('p', { html: 'Icons from <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Fonts: Alfa Slab One, Rye, Oswald, Crimson Pro, IM Fell English and Cinzel, under the SIL Open Font License. PDFs are made with jsPDF.' }),
+      h('p', { html: 'Icons from <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Fonts: Alfa Slab One, Bangers, Cinzel, Crimson Pro, Goudy Bookletter 1911, IM Fell English, Oswald, Rye, Sorts Mill Goudy and Source Sans 3, under the SIL Open Font License. PDFs are made with jsPDF.' }),
       h('p', {}, 'Fan-made entries belong to their designers and are credited on each page.'),
       h('p', { html: 'The <a href="#/players">Players guide</a> is a community document by an unknown author, shared here as a slightly corrected web version, with the original PDF available to download.' }),
       h('h2', {}, 'Contact'),
       h('p', { html: `Made by <a href="https://boardgamegeek.com/profile/slyfoxbgg">Ivan</a>. Questions, ideas, bugs and submissions: <a href="mailto:${CONTACT}">${CONTACT}</a>.` }),
       h('p', { html: 'More tools for skirmish and adventure games at <a href="https://skirmishgames.app">skirmishgames.app</a>.' }),
-      h('p', {}, 'This workshop is free. If it saved you time at the table, you can help cover the hosting and the hours behind it.'),
+      h('p', {}, 'This workshop is free. If it saved you time at the table, you can help cover the domain and the hours behind it.'),
       h('p', { style: 'margin:10px 0 0' }, h('a', { class: 'btn small', href: 'https://buymeacoffee.com/skirmishgames', target: '_blank', rel: 'noopener' }, 'Buy me a coffee'))));
   };
 
   /* ---------- router ---------- */
   const route = async () => {
+    routeNo++;
     const raw = location.hash.replace(/^#\/?/, ''); const [path, qs] = raw.split('?'); const params = new URLSearchParams(qs || '');
     const parts = path.split('/').filter(Boolean);
     view.innerHTML = ''; window.scrollTo(0, 0);
@@ -1030,7 +1075,10 @@
       const p = await S.setting('paper'); if (p) A.paper = p;
       const bk = await S.setting('backs'); if (bk) { R.customBacks = bk; await Promise.all(Object.values(bk).map(R.loadImage)); }
       if (!(await S.setting('seeded')) && !A.cards.length && !A.adventures.length) {
-        const s = FG.sample(); for (const c of s.cards) await S.put('cards', c); await S.put('adventures', s.adventure); await S.setting('seeded', true); await A.load();
+        try {
+          const r = await fetch('community/the-crowe-expedition/package.json', { cache: 'no-cache' });
+          if (r.ok) { await S.importData(await r.json()); await S.setting('seeded', true); await A.load(); }
+        } catch (e) { console.warn('Sample adventure not loaded; it will be tried again next visit.', e); }
       }
     } catch (e) { console.error(e); toast('Browser storage is not available, so work will not be saved.'); }
     await R.fontsReady(); thumbs.clear();
