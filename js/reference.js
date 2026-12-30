@@ -143,7 +143,7 @@
     s += box(gx, gy, bw, bh, 'Escape', 'green', 'Instead of fighting, take the enemy\'s **escape test**.\n**Pass:** discard the enemy, no Glory, carry on with your turn. A figure on the board stays and you move to an adjacent space.\n**Fail:** the enemy rolls, you do not. Try again next round.', 'running-ninja' in FG.ICONS ? 'running-ninja' : 'compass');
     s += box(gx + bw + 14, gy, bw, bh, 'Fighting a villain', 'red', 'Only **one fight round**. The villain rolls its **COMBAT**.\nGain **1 Glory per hit** you do.\nYou **cannot escape**. At wounds equal to its Health the villain is KO\'d and leaves the board.\n**Bodyguards:** +1 Combat and +1 Health each. The first wounds past Defense remove them.', 'cowled');
     s += box(gx + 2 * (bw + 14), gy, bw, bh, 'Sneak test', 'dark', 'Pressing on past a villain at an adventure? First pick a number **1 to 6** and roll the villain\'s **SEARCH** dice.\nNo die shows it: carry on.\nEach die that does: **one fight round** against the villain.', 'spy');
-    s += box(gx, gy + bh + 14, bw, bh, 'Exert', 'brass', 'On **cliffhanger** and **escape** tests only: take **1 wound** to roll **1 extra die**.\nExert as often as you like, one at a time, but you **cannot KO yourself**.\nThe extra dice last for that roll only.\n**Deadly test** (red marks): one roll, no normal exert. **Double-exert**: 2 wounds per extra die.', 'fist');
+    s += box(gx, gy + bh + 14, bw, bh, 'Exert', 'brass', 'On **cliffhanger** and **escape** tests: take **1 wound** for **1 extra die**, as often as you like, but you **cannot KO yourself**. That roll only.\nCo-op and team: heroes helping on an adventure may exert on any test.\n**Deadly** (red marks): one roll. Only **double-exert**: 2 wounds a die.', 'fist');
     s += box(gx + bw + 14, gy + bh + 14, bw, bh, 'Knocked out', 'red', 'Lay your hero down in your **starting city**. Lose any danger markers.\nRoll a die: discard that many in any mix of **Gear, Allies, Glory and Fortune**.\nRoll for each artifact: **1 to 3** it is lost.\nCo-op and team: no Fortune lost.\nBack up, fully healed, in the **End phase**.', 'skull-crossed-bones');
     s += box(gx + 2 * (bw + 14), gy + bh + 14, bw, bh, 'Henchmen and escorts', 'steel', '**Henchman figure** in your space: your move ends and you fight it at once.\n**Escorted:** draw another enemy card and add them together until a normal enemy turns up.\nCards that cannot be used during a round can be used between rounds.', 'crossed-swords');
     return { w: W, h: H, svg: s };
@@ -199,6 +199,7 @@
     s += panel(342, 520, 236, 290, { fill: '#efe0bb' });
     s += banner(354, 530, 212, 'Dangers & cliffhangers', 'brass', 15) + icon('skull-crossed-bones', 520, 752, 44, 'rgba(90,52,16,.22)');
     s += textBlock(358, 572, 206, '**Or** between tests: pick one. **And:** pass them all.\n**Fight** option: the danger is beaten if you defeat or escape the enemy. Defeat it: take the enemy\'s Glory. Escape: no Glory.\nNever look at the cliffhanger side until you fail.\n**On a cliffhanger** you cannot move away (still roll for a free Event on a 1). Next turn resolve it first.\nLeave or get KO\'d: lose your danger markers.', { size: 12.2, lh: 1.22 }).svg;
+    s += textBlock(358, 764, 160, 'Teams, racing and the Zeppelin: see **More adventures**.', { size: 11.6, italic: true, color: '#5a3410' }).svg;
 
     /* artifact column */
     const X = 735, SX = 975;
@@ -208,14 +209,14 @@
     s += line([[SX, 304], [SX, 322], [X + 30, 322], [X + 30, 330]]) + tag(SX - 34, 322, 'FOUND', true);
     s += line([[X, 269], [X, 330]]) + tag(X - 18, 300, 'NO');
     s += node(X, 352, 230, 42, 'Cliffhanger waiting from last turn?', 'ask');
-    s += line([[X + 115, 352], [SX - 88, 352], [SX - 88, 366]]) + tag(SX - 108, 340, 'YES', true);
-    s += node(SX, 398, 170, 66, 'Resolve it, you may exert (Deadly: double-exert only). Fail: **KO\'d**. Pass: its Glory and 1 danger marker.', 'step', { size: 11.6 });
+    s += line([[X + 115, 352], [SX - 88, 352]]) + tag(SX - 108, 340, 'YES', true);
+    s += node(SX, 395, 176, 90, 'Resolve it, you may exert (Deadly: double-exert only). Fail: **KO\'d**. Pass: its Glory and 1 danger marker (temple: 1 Fortune), then press on or camp down.', 'step', { size: 11.6 });
     s += line([[X, 373], [X, 404]]) + tag(X - 18, 388, 'NO');
     s += node(X, 424, 230, 40, 'Draw a **DANGER** card. Take its tests.', 'step', { size: 13 });
     s += line([[X, 444], [X, 464]]);
     s += node(X, 484, 150, 38, 'Succeed?', 'ask', { size: 14 });
     s += line([[X + 75, 484], [SX - 88, 484]]) + tag(SX - 112, 470, 'NO', false);
-    s += node(SX, 498, 170, 82, 'Flip the card. Your turn ends. At a temple, roll for collapse.', 'bad', { title: 'CLIFFHANGER!', size: 11.6 });
+    s += node(SX, 498, 176, 100, 'Flip the card. Turn ends. **No Glory** for the dangers you beat this turn. Temple: roll for collapse.', 'bad', { title: 'CLIFFHANGER!', size: 11.6 });
     s += line([[X, 503], [X, 530]]) + tag(X - 22, 516, 'YES', true);
     s += node(X, 550, 230, 40, 'Take **1 danger marker**. Temple: 1 Fortune instead.', 'step', { size: 12.5 });
     s += line([[X, 570], [X, 592]]);
@@ -287,7 +288,7 @@
     s += panel(36, 128, 778, 150, { fill: '#f4e6c3' });
     s += banner(52, 138, 300, 'Placing a temple', 'brass', 16);
     s += icon('mayan-pyramid', 60, 178, 84, '#7a4a18');
-    s += textBlock(160, 182, 620, 'A temple artifact has the **temple icon**. When it comes out, put the **temple figure** in its space with the skull marker, and place the **Fortune coins** listed on the artifact card onto the card. In **deep jungle**, add **2 more** Fortune.\nFor a temple, the **danger value** is not how many dangers you need. It sets how hard the collapse rolls are.', { size: 13.6, lh: 1.24 }).svg;
+    s += textBlock(160, 182, 620, 'A temple artifact has the **temple icon**. When it comes out, put the **temple figure** in its space with the skull marker, and place the **Fortune coins** listed on the artifact card onto the card. In **deep jungle**, add **2 more** Fortune.\nFor a temple, the **danger value** is not how many dangers you need. It sets how many collapse dice you roll and how many markers bring the temple down.', { size: 13.6, lh: 1.24 }).svg;
     // adventuring loop
     s += panel(36, 294, 778, 382);
     s += banner(52, 304, 300, 'Adventuring at a temple', 'dark', 15);
@@ -301,7 +302,7 @@
     s += `<path d="M705 367 C705 318, 150 318, 150 362" fill="none" stroke="#3f7a1c" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#arr)"/>`;
     s += `<rect x="420" y="321" width="214" height="20" rx="10" fill="#f6ecd3" stroke="#3f7a1c" stroke-width="1.2"/>` + label(527, 332, 'NO: PRESS ON (OR CAMP DOWN)', { size: 12, color: '#3f7a1c' });
     s += line([[150, 420], [150, 470]]) + tag(170, 444, 'FAIL', false);
-    s += node(150, 520, 200, 92, 'Flip to the cliffhanger. Your turn ends.', 'bad', { title: 'CLIFFHANGER!', size: 12.6 });
+    s += node(150, 520, 200, 92, 'Flip the card. Turn ends. No Glory for this turn\'s dangers.', 'bad', { title: 'CLIFFHANGER!', size: 12.6 });
     s += line([[250, 520], [318, 520]]);
     s += node(440, 530, 230, 132, '', 'step');
     s += label(440, 480, 'COLLAPSE ROLL', { family: BANG, weight: 400, size: 19, color: RED, ls: 1 });
@@ -321,7 +322,7 @@
     s += textBlock(538, 742, 262, 'Each **success** on the villain\'s Search roll adds a danger marker and takes **1 Fortune** for the villains.\nAny **1s**: after taking wounds, the villain rolls for **collapse** too.\nTemple treasure the villains take moves the **villain track**.', { size: 12.6, lh: 1.24 }).svg;
     s += panel(520, 906, 294, 156, { fill: '#efe0bb' });
     s += banner(532, 916, 270, 'Tips', 'brass', 15);
-    s += textBlock(538, 956, 262, 'Every danger pays out, so **camping down** never wastes a turn here.\nHigh danger value means more collapse dice: grab the coins and get out.', { size: 12.8, lh: 1.24 }).svg;
+    s += textBlock(538, 956, 262, 'Every danger pays out, so **camping down** never wastes a turn here.\nA high danger value rolls more dice but needs more markers, so those temples tend to stand longer.', { size: 12.8, lh: 1.24 }).svg;
     return { w: W, h: H, svg: s };
   };
 
@@ -329,28 +330,43 @@
   /* ---------- sheet 5: vile organizations (portrait 850 x 1100) ---------- */
   const vile = () => {
     const W = 850, H = 1100; let s = page(W, H) + header(W, 'VILE ORGANIZATIONS', 'Cooperative game: the rules on each organization\'s cards, side by side.');
-    s += panel(36, 126, 778, 120, { fill: '#f4e6c3' });
-    s += banner(52, 134, 400, 'Attacking an outpost', 'steel', 16);
-    s += textBlock(58, 172, 740, 'A hero in an outpost\'s space may attack it in their Adventure phase, **instead of any other adventure** there. Sneak test: pick a number from 1 to 6 and roll the outpost\'s **Search** dice. Fight its henchmen once for **every die that found you**, one at a time, with a free **Escape** between fights. Sneak through or win them all and the outpost is **destroyed**. Reward: **steal an artifact** the villains hold, or take their **Fortune** and move the villain track back **D3**.', { size: 13.4, lh: 1.2 }).svg;
-    const colX = [52, 306, 560], colW = 238;
-    const col = (i, y, head, text) => label(colX[i], y, head, { anchor: 'start', family: BANG, weight: 400, size: 16, color: RED, ls: 1 }) + textBlock(colX[i], y + 12, colW, text, { size: 13.6, lh: 1.2 }).svg;
-    const org = (y, h, title, style, fill, a, b, c) => panel(36, y, 778, h, { fill }) + banner(52, y + 8, 330, title, style, 16) + col(0, y + 56, 'SPECIAL RULES', a) + col(1, y + 56, 'OUTPOST', b) + col(2, y + 56, 'TACTICS (D6)', c);
-    s += org(260, 258, 'The Mob', 'dark', '#f1e6c9',
+    s += panel(36, 122, 778, 130, { fill: '#f4e6c3' });
+    s += banner(52, 128, 400, 'Attacking an outpost', 'steel', 16);
+    s += textBlock(58, 164, 724, '**Mob HQ or Hideout:** after your City card, before or after buying. **Dark Sanctuary or Secret Base:** instead of any other adventure in the space.\nThe Mob and Crimson Hand need a **sneak test** against the outpost\'s **Search**. Fight once for **every die that found you**, one at a time, with a free **Escape** between fights. Get through or win and it is **destroyed**. A Secret Base takes **3 Dangers** instead.\n**Reward:** steal an artifact the villains hold, or take their Fortune and move the villain track back **D3**.', { size: 12.6, lh: 1.17 }).svg;
+    const colX = [52, 306, 560], colW = 240;
+    const col = (i, y, head, text) => label(colX[i], y, head, { anchor: 'start', family: BANG, weight: 400, size: 16, color: RED, ls: 1 }) + textBlock(colX[i], y + 11, colW, text, { size: 12.4, lh: 1.17 }).svg;
+    const org = (y, h, title, style, fill, a, b, c) => panel(36, y, 778, h, { fill }) + banner(52, y + 6, 330, title, style, 16) + col(0, y + 48, 'SPECIAL RULES', a) + col(1, y + 48, 'OUTPOST', b) + col(2, y + 48, 'TACTICS (D6)', c);
+    s += org(260, 260, 'The Mob', 'dark', '#f1e6c9',
       '**Extortion:** Gear and Common Items cost **+2 Glory**.\n**Intimidation:** an Ally using **Activate** first passes a **Loyalty 4+** test, or the ability is cancelled and the Ally is discarded.\nThe Mob has **8** Mobster Thugs.',
       '**Mob HQ:** only one, starts in **Chicago**. If destroyed, it returns in a Random City next End phase. Roll a D6 each turn: **4 to 6** places a Mobster Thug in a Random City.\n**Hideouts:** start with one. Each gives the villains **+1 Fortune** a turn.\n**Attack:** Search **8**. Mobsters get **Defense +1**.',
-      '**1 to 3 New Hideout:** limit 1 per City (re-draw if the HQ is there).\n**4 to 5 Kidnapping:** heroes with Allies roll off. The lowest loses their highest-Loyalty Ally to the Mob.\n**6 Mob Hit:** everyone rolls off. The lowest discards an Ally or takes **D6 Hits**.');
-    s += org(530, 262, 'Order of the Crimson Hand', 'red', '#f1dcd2',
-      '**Dark Knowledge:** artifacts the villains hold give bonuses. Raised hands: Acolytes add **+1 success** a turn. Ankh: **+1** to Tactics rolls. Spiral: **+1 Fight Dice**. Skull: **+1 Wounds**.\n**Keep Your Friends Close:** one Ally a turn costs **2 less Glory** (minimum 1).\n**8** Acolytes.',
-      '**Dark Sanctuary:** one starts in a Random Location. Place a new one at the start of a Villain phase if none is on the board. Roll a D6 per Sanctuary each turn: **4 to 6** places an Acolyte on the artifact adventure with the lowest Fortune and no Acolyte.\n**Attack:** Search **6**, pick **two numbers**. Fighters get **+2 Fight Dice per Wound** they have.',
-      '**Order\'s Influence** (every roll): a D6 per Ally. **1 to 3**: Influence token (**-1 Loyalty**) and roll again. **4 to 6**: it resists. At 0 the Ally is discarded and its hero loses **D3 Fortune**.\n**1 to 3** New Dark Sanctuary. **4 to 5** Dark Power: every hero fights Dark Creatures. **6+** Secret Society: a Random Villain joins.');
-    s += org(804, 258, 'The Nazis', 'steel', '#e9e6d6',
+      '**1 to 3 New Hideout:** limit 1 per City (re-draw if the HQ is there).\n**4 to 5 Kidnapping:** heroes with Allies roll off. The lowest loses their highest-Loyalty Ally. Destroy a Mob outpost to rescue one. Not rescued by the next Vile Tactics: removed, track +1. No Allies at all: track +1 and the top Ally card is taken.\n**6 Mob Hit:** everyone rolls off. The lowest discards an Ally or takes **D6 Hits**.');
+    s += org(528, 270, 'Order of the Crimson Hand', 'red', '#f1dcd2',
+      '**Dark Knowledge:** artifacts the villains hold give bonuses. Raised hands: Acolytes add **+1 success** a turn. Ankh: **+1** to Tactics rolls. Spiral: Crimson Hand villains and enemies get **+1 Fight Dice**. Skull: they get **+1 Wounds**.\n**Keep Your Friends Close:** one Ally a turn costs **2 less Glory** (minimum 1).\n**8** Acolytes (see More adventures).',
+      '**Dark Sanctuary:** one starts in a Random Location. Place a new one at the start of a Villain phase if none is on the board. Roll a D6 per Sanctuary each turn: **4 to 6** places an Acolyte on the artifact adventure with the lowest Fortune and no Acolyte.\n**Attack:** Search **6**, pick **two numbers**. Cultists you fight here get **+2 Fight Dice** (not +1) for each wound they have taken.',
+      '**Order\'s Influence** (every roll): a D6 per Ally. **1 to 3**: Influence token (**-1 Loyalty**) and roll again. **4 to 6**: it resists. At 0 the Ally is discarded and its hero loses **D3 Fortune**.\n**1 to 3** New Dark Sanctuary. **4 to 5** Dark Power: every hero fights Dark Creatures. **6+** Secret Society: a Random Villain joins until it takes an artifact or is KO\'d.');
+    s += org(806, 258, 'The Nazis', 'steel', '#e9e6d6',
       '**Henchmen Guards:** each Nazi Villain arrives with **2 Nazi Soldiers**. **16** Soldiers.\n**War Zeppelin:** flip side of the Zeppelin sheet. Each Villain phase it moves toward a Random Location (D6, shortest path, First Player picks ties) and drops a Soldier on arrival. Nazis in or next to its space get **+2 Fight Dice**.',
-      '**Secret Base:** one starts with a Soldier and the War Zeppelin in one Random Location. Roll a D6 per base each turn: **4 to 6** places a Soldier in a Random Location.\n**Attack a base:** beat **3 Dangers** like an artifact adventure.\n**Sneak aboard the Zeppelin:** Search **5**, pick **two numbers**, no Guns or Explosives.',
-      '**1 to 2 New Secret Base:** limit 1 per space.\n**3 to 4 Blitz!:** place **2 Soldiers**. Heroes next to a Soldier fight Soldiers (next to a Villain: one Fight round).\n**5 to 6 Occupation:** a City touched by a Soldier is Occupied. A hero moving in stops and fights a Nazi Enemies card. Win to free it.');
+      '**Secret Base:** one starts with a Soldier and the War Zeppelin in one Random Location. Roll a D6 per base each turn: **4 to 6** places a Soldier in a Random Location.\n**Attack a base:** beat **3 Dangers** like an artifact adventure.\n**War Zeppelin:** you can sneak aboard and destroy it (see More adventures).',
+      '**1 to 2 New Secret Base:** limit 1 per space.\n**3 to 4 Blitz!:** place **2 Soldiers** in Random Locations. Heroes next to a Soldier fight Nazi Soldiers. Heroes in or next to a Villain\'s space fight it for one round instead.\n**5 to 6 Occupation:** a City touched by a Soldier is Occupied. A hero moving in stops and fights a Nazi Enemies card. Win to free it.');
     return { w: W, h: H, svg: s };
   };
 
-  /* ---------- sheets 6 and 7: major city epic events (portrait 850 x 1100) ---------- */
+  /* ---------- sheet 6: teams, racing, Zeppelin and Acolytes (portrait 850 x 1100) ---------- */
+  const more = () => {
+    const W = 850, H = 1100; let s = page(W, H) + header(W, 'MORE ADVENTURES', 'Working together, racing, the Zeppelin and Crimson Hand Acolytes.');
+    const box = (y, h, title, style, fill, ic, body) => panel(36, y, 778, h, { fill }) + banner(52, y + 12, 440, title, style, 17) + icon(ic, 724, y + h - 84, 70, 'rgba(90,52,16,.2)') + textBlock(58, y + 56, 660, body, { size: 14.6, lh: 1.28 }).svg;
+    s += box(128, 268, 'Working together (co-op and team)', 'green', '#f4e6c3', 'compass',
+      'Heroes at the same artifact adventure draw **one Danger** for all of them and choose who takes each test. Heroes not taking the test **may exert**, even outside a cliffhanger.\nA failed test fails for **all of them**. Each hero collects the **full Glory**. Some may camp down while others press on. When the artifact is recovered, choose who carries it.\n**Fights:** take turns, one fight round each. Each hero decides whether to escape. A **villain** is fought by each hero alone.\n**Sneak tests:** each hero picks a number, then one roll covers everyone.');
+    s += box(410, 150, 'Racing (competitive game)', 'red', '#f1dcd2', 'crossed-swords',
+      'Heroes hunting the same artifact take turns drawing Dangers. If you press on, the next racer draws **before** your next Danger.\nIf someone else takes the artifact after you have pressed on, you must still draw and complete that Danger.');
+    s += box(574, 252, 'Sneaking aboard the Zeppelin', 'dark', '#e9e6d6', 'zeppelin',
+      'In its space, **instead of any other adventure**. Sneak test against **Search 5**, but pick **two numbers**.\nFight **Nazi Soldiers** once for every die that found you, one at a time, with a free **Escape** between fights. No **Guns** or **Explosives** aboard.\n**Zeppelin** (competitive): get through and steal **D6 Fortune**, up to the amount on board.\n**War Zeppelin** (Nazis): get through and it is destroyed. Take the outpost reward. It returns in a Random Location in the next End phase.');
+    s += box(840, 222, 'Crimson Hand Acolytes', 'brass', '#efe0bb', 'cowled',
+      'Acolytes are placed on artifact adventures and do not block movement.\nAt the start of each **End phase** each Acolyte adds **1 success** for the villains (added to a villain\'s total if one is there). Successes equal to the danger value: the villains take the artifact.\nBefore you can take an artifact, **fight or escape** every Acolyte on it.');
+    return { w: W, h: H, svg: s };
+  };
+
+  /* ---------- sheets 7 and 8: major city epic events (portrait 850 x 1100) ---------- */
   const EPIC_ICON = { 'New York': 'statue-of-liberty', 'Washington D.C.': 'capitol', 'San Francisco': 'suspension-bridge', 'Chicago': 'thompson-m1928', 'London': 'clock-tower', 'Los Angeles': 'film-projector', 'Paris': 'eiffel-tower', 'Berlin': 'brandenburg-gate', 'Moscow': 'saint-basil-cathedral', 'Shanghai': 'pagoda', 'Hong Kong': 'small-fishing-sailboat', 'Tokyo': 'fuji' };
   const epic = (from) => () => {
     const W = 850, H = 1100; let s = page(W, H) + header(W, 'EPIC EVENTS', 'Rise of the Crimson Hand: what happens in the Major Cities.');
@@ -369,7 +385,7 @@
     return { w: W, h: H, svg: s };
   };
 
-  Q.SHEETS = [{ id: 'fighting', title: 'Fighting', build: fighting }, { id: 'adventure', title: 'Adventure phase', build: adventure }, { id: 'temple', title: 'Temples', build: temple }, { id: 'villain', title: 'Villain phase', build: villain }, { id: 'vile', title: 'Vile organizations', build: vile }, { id: 'epic1', title: 'Epic events: Americas and London', build: epic(0) }, { id: 'epic2', title: 'Epic events: Europe and Asia', build: epic(6) }];
+  Q.SHEETS = [{ id: 'fighting', title: 'Fighting', build: fighting }, { id: 'adventure', title: 'Adventure phase', build: adventure }, { id: 'temple', title: 'Temples', build: temple }, { id: 'villain', title: 'Villain phase', build: villain }, { id: 'vile', title: 'Vile organizations', build: vile }, { id: 'more', title: 'More adventures', build: more }, { id: 'epic1', title: 'Epic events: Americas and London', build: epic(0) }, { id: 'epic2', title: 'Epic events: Europe and Asia', build: epic(6) }];
   Q.svg = (id) => { const sh = Q.SHEETS.find(x => x.id === id).build(); return { w: sh.w, h: sh.h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.w} ${sh.h}" width="${sh.w}" height="${sh.h}" role="img" aria-label="${esc(id)} quick reference">${DEFS}${sh.svg}</svg>` }; };
 
   /* fonts embedded for rasterising (an SVG drawn as an image cannot use the page fonts) */

@@ -323,7 +323,7 @@
         tile('#/community', 'open-treasure-chest', 'Fan-made', 'Browse adventures and cards made by other fans and add them to your workshop.'),
         tile('#/setup', 'scroll-unfurled', 'Setup guide', 'Step-by-step setup for competitive, team, cooperative and solo games, with the victory chart.'),
         tile('#/players', 'spell-book', 'Players guide', 'A community guide with every hero and villain, and a full cooperative turn played out, as a web page. Author unknown.'),
-        tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase, the Vile organizations and Major City epic events as printable sheets.'),
+        tile('#/reference', 'mayan-pyramid', 'Quick reference', 'Fighting, the adventure phase, temples, the villain phase, the Vile organizations, team play, the Zeppelin and Major City epic events as printable sheets.'),
         tile('#/guide', 'compass', 'Design guide', 'How each card works, balancing tests with exact odds, and tips for good adventures.'),
         tile('#/tips', 'torch', 'Table tips', `${nTips} ways to make a game faster, friendlier, tougher or more cinematic, with ready-made sets.`),
         tile('#/faq', 'crystal-ball', 'FAQ', `${nFaq} answers on tests, fights, villains, the Vile organizations and the workshop. Searchable.`)),
